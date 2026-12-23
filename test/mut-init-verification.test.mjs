@@ -39,3 +39,10 @@ test('un chequeo que falla dice qué falta; uno sin etiqueta se nombra por su cl
   assert.equal(out[1], `  ✗ ${t('vChkTooling')}  · ${t('vMissing', '.chalc/gate.mjs')}`);
   assert.equal(out[2], `  ✓ ${t('otro')}`);
 });
+
+test('R2: los hooks se cuentan con su estado real y, si no están activos, sin marca de fallo', () => {
+  const hooksCheck = (status) => ({ key: 'hooks', ok: true, items: [], hooks: { status, other: '' } });
+  const { ok, out } = printed({ ok: true, checks: [hooksCheck('unchanged'), hooksCheck('no-git'), { key: 'specs', ok: true }], violations: [] });
+  assert.equal(ok, true);
+  assert.deepEqual(out.slice(1, 4), [`  ✓ ${t('vHooksActive')}`, `  · ${t('vHooksNoGit')}`, `  ✓ ${t('vChkSpecs')}`]);
+});

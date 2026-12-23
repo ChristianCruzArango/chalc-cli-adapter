@@ -118,6 +118,8 @@ chalc --method sdd          # enables the SDD method without asking
 chalc --dry-run             # shows the plan without writing anything
 chalc --target claude       # picks the destination assistant
 chalc init react --mutation # installs the mutation tool on creation (--no-mutation skips it)
+chalc init react --git      # creates the git repo and activates the hooks (--no-git does not)
+chalc init react --no-audit # skips the summary of security advisories in the dependencies
 chalc install <fuente> --allow-exec  # allows Git/npx if you trust the source
 chalc install <fuente> --force       # replaces an existing skill without asking
 ```
@@ -190,6 +192,12 @@ Available architectures (the AI recommends the lightest one that fits; you decid
 - **Mutation is ready from birth:** on creation it offers to install the stack's mutation testing tool (without
   a terminal, with `--mutation`) and leaves its configuration with the detected runner and the report where the
   gate reads it. If the install fails, it warns with the command and carries on: the project is created anyway.
+- **Git repo with active hooks:** on creation it offers to run `git init` and activate chalc's hooks (without a
+  terminal, with `--git`; `--no-git` skips it). It makes no commits and does not configure the user, does not create
+  a repo inside another and, if git fails or you leave it undecided, tells you the command to do it later.
+- **Audit of what was installed:** with a `package.json`, it runs `npm audit --json` (or pnpm's) and sums up the
+  advisories by severity in one line; with yarn or bun it gives you the command. It is informative: with no network
+  it says so and carries on, and it never changes the exit code. `--no-audit` skips it.
 - **Bilingual (es/en)** following `chalc lang` or the system language.
 
 When creating, Chalc generates the official scaffolder's base project, the architecture's folders with their

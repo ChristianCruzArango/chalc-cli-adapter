@@ -106,6 +106,12 @@ export const RULES = Object.freeze({
   taskUnknownRequirement: 'task-unknown-requirement',
   tasksEmpty: 'tasks-empty',
   specNotApproved: 'spec-not-approved',
+  // El plan contra el código real: las listas «Código que se toca» y «Código nuevo» de plan.md.
+  planCodeSectionMissing: 'plan-code-section-missing',
+  planCodeUnfilled: 'plan-code-unfilled',
+  planCodeNotFound: 'plan-code-not-found',
+  planCodeExists: 'plan-code-exists',
+  planCodeOutside: 'plan-code-outside',
   // Una spec con interfaz (Superficie: ui) necesita su design.md (spec 038, R7).
   designMissing: 'design-missing',
   // Una spec de API o de CLI necesita sus sondas, y que valgan (spec 041, R6).

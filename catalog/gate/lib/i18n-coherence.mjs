@@ -7,6 +7,12 @@
 
 import { RULES } from './rules.mjs';
 
+// Cómo se llama cada lista de «Código real» en las plantillas de cada idioma.
+const PLAN_LIST = {
+  es: { touched: 'Código que se toca', created: 'Código nuevo' },
+  en: { touched: 'Code to change', created: 'New code' }
+};
+
 export const COHERENCE = {
   es: {
     [RULES.activeSpecInvalid]: () => '.chalc/active-spec no nombra una carpeta specs/NNN-* que exista: corrige el nombre o borra el archivo; no se usa otra carpeta en su lugar',
@@ -24,6 +30,11 @@ export const COHERENCE = {
     [RULES.requirementUnknownHu]: (d) => `${d.id} cita ${d.hu}, que la HU no declara`,
     [RULES.requirementUncovered]: (d) => `ninguna tarea cubre ${d.id}: añade la tarea que lo implementa`,
     [RULES.planUnknownRequirement]: (d) => `el plan cita ${d.id}, que la spec no declara`,
+    [RULES.planCodeSectionMissing]: (d) => `al plan le falta la lista «${PLAN_LIST.es[d.section]}»: cópiala de specs/_template/plan.md, con una ruta por viñeta entre acentos graves o "- ninguno" si no hay ninguna`,
+    [RULES.planCodeUnfilled]: (d) => `la lista «${PLAN_LIST.es[d.section]}» está sin rellenar: cada viñeta es una ruta real entre acentos graves (\`src/archivo.ext\`), o "- ninguno" si de verdad no hay ninguna`,
+    [RULES.planCodeNotFound]: (d) => `«${PLAN_LIST.es.touched}» nombra \`${d.path}\`, que no existe como archivo en el repo: el plan se escribe contra el código real; corrige la ruta o pásala a «${PLAN_LIST.es.created}»`,
+    [RULES.planCodeExists]: (d) => `«${PLAN_LIST.es.created}» nombra \`${d.path}\`, que ya existe: léelo y pásalo a «${PLAN_LIST.es.touched}»`,
+    [RULES.planCodeOutside]: (d) => `\`${d.path}\` sale del repo (ruta absoluta, con ".." o a través de un enlace): solo valen rutas relativas a la raíz del repo`,
     [RULES.taskNoRequirement]: () => 'la tarea no cita ningún requisito: toda tarea apunta a un R# de la spec',
     [RULES.taskUnknownRequirement]: (d) => `la tarea cita ${d.id}, que la spec no declara`,
     [RULES.tasksEmpty]: () => 'tasks.md no tiene ninguna tarea ("- [ ] **T1** (R1) — …")',
@@ -51,6 +62,11 @@ export const COHERENCE = {
     [RULES.requirementUnknownHu]: (d) => `${d.id} cites ${d.hu}, which the user story does not declare`,
     [RULES.requirementUncovered]: (d) => `no task covers ${d.id}: add the task that implements it`,
     [RULES.planUnknownRequirement]: (d) => `the plan cites ${d.id}, which the spec does not declare`,
+    [RULES.planCodeSectionMissing]: (d) => `the plan lacks the "${PLAN_LIST.en[d.section]}" list: copy it from specs/_template/plan.md, with one path per bullet in backticks or "- none" if there is none`,
+    [RULES.planCodeUnfilled]: (d) => `the "${PLAN_LIST.en[d.section]}" list is not filled in: each bullet is a real path in backticks (\`src/file.ext\`), or "- none" if there truly is none`,
+    [RULES.planCodeNotFound]: (d) => `"${PLAN_LIST.en.touched}" names \`${d.path}\`, which does not exist as a file in the repo: the plan is written against the real code; fix the path or move it to "${PLAN_LIST.en.created}"`,
+    [RULES.planCodeExists]: (d) => `"${PLAN_LIST.en.created}" names \`${d.path}\`, which already exists: read it and move it to "${PLAN_LIST.en.touched}"`,
+    [RULES.planCodeOutside]: (d) => `\`${d.path}\` leaves the repo (absolute path, with ".." or through a link): only paths relative to the repo root are valid`,
     [RULES.taskNoRequirement]: () => 'the task cites no requirement: every task points to an R# of the spec',
     [RULES.taskUnknownRequirement]: (d) => `the task cites ${d.id}, which the spec does not declare`,
     [RULES.tasksEmpty]: () => 'tasks.md has no task ("- [ ] **T1** (R1) — …")',

@@ -43,13 +43,16 @@ async function writeSpec(root, tasks) {
   }
 }
 
+// Un gate.json completo: lo pendiente sale de los campos (`test.command`, `mutation.command`), no de una lista guardada.
+const COMPLETE = { spec: { dir: 'specs' }, test: { command: 'npm test' }, mutation: { command: 'npx stryker run' } };
+
 async function repo({ tasks = '- [x] T1\n- [ ] T2 — en esto voy\n', config, state, review, touched = true } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'chalc-entry-'));
   await mkdir(join(root, '.chalc'), { recursive: true });
   await mkdir(join(root, SPEC), { recursive: true });
   await mkdir(join(root, 'src'), { recursive: true });
 
-  await writeFile(join(root, '.chalc', 'gate.json'), JSON.stringify(config ?? { spec: { dir: 'specs' }, pending: [], language: 'es' }));
+  await writeFile(join(root, '.chalc', 'gate.json'), JSON.stringify(config ?? { ...COMPLETE, language: 'es' }));
   await writeSpec(root, tasks);
   if (review) await writeFile(join(root, '.chalc', 'review.md'), review);
   // El fuente se envejece a un instante fijo para que la evidencia pueda ser posterior a él sin
@@ -118,7 +121,7 @@ test('R9 — "todo marcado" con código sin medir NO es done: primero se mide', 
 });
 
 test('R12 — blocked_config también sale con 0: el flujo sabe qué hacer', async () => {
-  const root = await repo({ config: { spec: { dir: 'specs' }, pending: ['test.command'], language: 'es' } });
+  const root = await repo({ config: { ...COMPLETE, test: { command: '' }, language: 'es' } });
   const result = await advise({ root });
 
   assert.equal(result.action, 'blocked_config');
@@ -153,8 +156,8 @@ test('R6 — la acción trae su motivo redactado y su comando resuelto', async (
 });
 
 test('R5 — el motivo sale en el idioma del spec, no en el del CLI', async () => {
-  const es = await advise({ root: await repo({ config: { spec: { dir: 'specs' }, pending: [], language: 'es' } }) });
-  const en = await advise({ root: await repo({ config: { spec: { dir: 'specs' }, pending: [], language: 'en' } }) });
+  const es = await advise({ root: await repo({ config: { ...COMPLETE, language: 'es' } }) });
+  const en = await advise({ root: await repo({ config: { ...COMPLETE, language: 'en' } }) });
 
   assert.equal(es.action, en.action, 'la acción es la misma: solo cambia la redacción');
   assert.notEqual(es.reason, en.reason);

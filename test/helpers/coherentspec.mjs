@@ -16,7 +16,8 @@ export function coherentTexts(ids = ['R1']) {
     'hu.md': ['# HU: demo', '', 'Fuente: historia.md', '', '## Texto original', '', ...ids.map((_, i) => `El sistema cumple el ${fragment(i)}.`),
       '', '## Fragmentos trazables', '', ...ids.map((_, i) => `- **HU-${i + 1}** — ${fragment(i)}`)].join('\n') + '\n',
     'spec.md': ['# Spec: demo', '', ...ids.map((id, i) => `- **${id}** (HU-${i + 1}) — WHEN algo THE SYSTEM SHALL otra cosa.`)].join('\n') + '\n',
-    'plan.md': `# Plan\n\nCubre ${ids.join(', ')}.\n`,
+    // Las dos listas de «Código real», declaradas vacías: lo que se exige a una spec sin aprobar.
+    'plan.md': `# Plan\n\nCubre ${ids.join(', ')}.\n\n### Código que se toca\n- ninguno\n\n### Código nuevo\n- ninguno\n`,
     'tasks.md': ['# Tasks', '', ...ids.map((id, i) => `- [ ] **T${i + 1}** (${id}) — test e implementación`)].join('\n') + '\n'
   };
 }

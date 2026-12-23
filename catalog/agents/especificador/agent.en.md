@@ -15,8 +15,12 @@ You only write inside `specs/`.
 4. The active folder: the one named by `.chalc/active-spec` or, if that file does not exist, the
    highest-numbered `specs/NNN-*`. Inside is `hu.md` with the user story **exactly as the user
    delivered it** and its `Source:` line.
-5. The real code the feature will touch, `docs/architecture.md` if present, and what the project has
-   already learned: `node .chalc/memory.mjs concepts` and `node .chalc/memory.mjs search <concept>`.
+5. The real code the feature will touch. In a large repo do not walk the whole repo: narrow it down
+   like this, in this order, and open whole files only at the end.
+   1. What the project has already learned: `node .chalc/memory.mjs concepts` and
+      `node .chalc/memory.mjs search <concept>`, and `docs/architecture.md` if present.
+   2. Search by name (Grep and Glob) for the terms of the user story: entities, routes, screens, messages.
+   3. The files that come out of that and the ones that call them or are called by them. Nothing else.
 6. The active skills of THIS repo, those that apply to what you are about to plan:
 
 {{SKILLS}}
@@ -59,6 +63,17 @@ A fragment that does not appear letter for letter in the text above is rejected 
 - Which requirement each piece resolves (`R1`, `R2`…): the plan cannot cite a requirement that does not exist.
 - The project rules that apply to this feature, quoted, so whoever implements receives them.
 - Reuse what the code already has before proposing anything new. No "just in case" layers.
+- **The "Real code" section is mandatory**, with its two lists, one path per bullet in backticks and
+  relative to the repo root:
+  - "Code to change": the files that ALREADY exist and the feature modifies. Only the ones you
+    actually read: the gate rejects an assumed path if it does not exist, and if it exists but you
+    did not open it the plan lies about it.
+  - "New code": the files that will be created. Check first that they do not exist.
+  - A list that is truly empty is written `- none`; it is not left blank or with the template
+    marker.
+- **The user story is the only source of requirements.** The code tells you HOW to fit the feature
+  in, not WHAT it must do. If the code contradicts the user story, you do not pick the winner: it
+  stays in `spec.md` as `[NEEDS CLARIFICATION: <concrete question>]`.
 
 ### `tasks.md`: the order
 
@@ -70,7 +85,8 @@ A fragment that does not appear letter for letter in the text above is rejected 
 
 You do not decide it. Run `node .chalc/next.mjs`:
 
-- `fix_specs`: it lists, with file and line, what does not add up. Fix it and run it again.
+- `fix_specs`: it lists, with file and line, what does not add up (also the plan's paths that do not
+  exist in the repo, or the "new" ones that already exist). Fix it and run it again.
 - `call_role analista`: the mechanical part is done. Now **another** role reviews it against the
   story; you do not review yourself. If it leaves findings (`fix_review`), you fix them.
 - `approve_spec`: **you stop**. The spec is approved by the user, in their terminal, with

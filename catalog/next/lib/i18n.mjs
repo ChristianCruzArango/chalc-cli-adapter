@@ -134,7 +134,8 @@ const SPEC_NOTE = {
 export const FRAME = {
   es: {
     reason: {
-      blocked_config: (f) => `.chalc/gate.json está incompleto: falta ${list(f.pending)}. El portón no puede medir sin eso.`,
+      blocked_config: (f) => `.chalc/gate.json está incompleto: falta ${list(f.pending)}. El portón no puede medir sin eso. `
+        + `Rellena ese campo en el archivo: se vuelve a leer en cada paso, no hace falta volver a equipar.`,
       sync_contract: (f) => `El contrato de \`${f.owner}\` cambió y tu copia quedó vieja (${f.lines} línea(s) de diferencia). `
         + `Mira QUÉ cambió antes de seguir: implementar contra el contrato viejo se descubre al integrar.`,
       read_mail: (f) => `Tienes ${f.unread} aviso(s) sin leer de ${list(f.from)}. Léelos antes de seguir: `
@@ -168,7 +169,8 @@ export const FRAME = {
   },
   en: {
     reason: {
-      blocked_config: (f) => `.chalc/gate.json is incomplete: ${list(f.pending)} missing. The gate cannot measure without it.`,
+      blocked_config: (f) => `.chalc/gate.json is incomplete: ${list(f.pending)} missing. The gate cannot measure without it. `
+        + `Fill in that field in the file: it is read again at every step, there is no need to equip again.`,
       sync_contract: (f) => `The \`${f.owner}\` contract changed and your copy is stale (${f.lines} line(s) apart). `
         + `Look at WHAT changed before moving on: coding against the old contract only shows up at integration.`,
       read_mail: (f) => `You have ${f.unread} unread note(s) from ${list(f.from)}. Read them before moving on: `

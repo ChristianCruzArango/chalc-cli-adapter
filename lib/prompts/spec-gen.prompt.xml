@@ -105,6 +105,7 @@ ${TASKS_TEMPLATE}
   3. Mark anything ambiguous or missing with [NEEDS CLARIFICATION]; do not fill it with assumptions.
   4. Write spec.md following the template (WHAT and WHY, acceptance criteria, out of scope).
   5. Derive a high-level plan.md; mark unknown codebase decisions as [TO BE DEFINED].
+     You cannot see the codebase: in the plan's "Real code" section keep the template's placeholder bullets exactly as they are and never invent file paths. The gate checks every listed path against the repository, and whoever reads the code fills that section in.
   6. Derive tasks.md in TDD order (the failing test ALWAYS comes before the code), each task traced to its R#, marking [P] the parallelizable ones; add a final mutation-testing task to kill surviving mutants (target score >= 80%).
   7. FIDELITY CHECK (mandatory): re-read every requirement, field and rule; if it does NOT trace to a concrete part of <source_document>, DELETE it or convert it to [NEEDS CLARIFICATION]. Confirm every requirement is testable and that you invented nothing.
   8. Propose a short feature name in kebab-case (e.g. "recover-password").

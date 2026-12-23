@@ -702,8 +702,8 @@ of the active folder (`.chalc/active-spec` or, if absent, the highest-numbered `
 
 | Step | Who | What is checked |
 |---|---|---|
-| Mechanical coherence | the gate (`coherence` stage), no AI | `hu.md`, `spec.md`, `plan.md` and `tasks.md` of THAT folder exist (never those of an earlier one); the story has text and a `Source:`; every `HU-n` fragment appears verbatim in the story; every requirement `R#` is in EARS form and cites an existing `HU-n`; every `HU-n` is cited by some requirement; the plan and the tasks cite only real requirements; every task cites an `R#` and every requirement is covered by a task; no `[NEEDS CLARIFICATION]` is left |
-| Review | the `analista` role, which is not the author | nothing invented, omitted or twisted with respect to the story; its entry in `.chalc/review.md` is tied to the **fingerprint** of story+spec+plan+tasks |
+| Mechanical coherence | the gate (`coherence` stage), no AI | `hu.md`, `spec.md`, `plan.md` and `tasks.md` of THAT folder exist (never those of an earlier one); the story has text and a `Source:`; every `HU-n` fragment appears verbatim in the story; every requirement `R#` is in EARS form and cites an existing `HU-n`; every `HU-n` is cited by some requirement; the plan and the tasks cite only real requirements; every task cites an `R#` and every requirement is covered by a task; no `[NEEDS CLARIFICATION]` is left; and, until you approve it, the plan against the real code: every path under "Code to change" exists in the repo, none under "New code" exists yet, and none leaves the repo |
+| Review | the `analista` role, which is not the author | nothing invented, omitted or twisted with respect to the story; the plan fits the files it lists under "Code to change"; its entry in `.chalc/review.md` is tied to the **fingerprint** of story+spec+plan+tasks |
 | Approval | **you**, in your terminal | `node .chalc/gate.mjs --approve-spec` asks you to type the folder name and seals that fingerprint in `.chalc/seals/<folder>.spec.json` |
 
 ```bash
@@ -720,6 +720,24 @@ The spec is drafted by the **`especificador`** role, which first reads the proje
 question instead of making it up. The whole journey starts with the **`/chalc-spec`** command (in
 Codex, `$chalc-spec`), which chalc leaves in every assistant: it fetches the story with `chalc spec`,
 hands over the drafting and **stops** when it reaches your approval.
+
+**The plan is written against the real code.** `plan.md` carries a mandatory "Real code" section with
+two lists, one path per bullet in backticks:
+
+```markdown
+### Code to change
+- `src/payments/coupon.service.ts`
+
+### New code
+- `src/payments/coupon-limit.ts`
+```
+
+A path that does not exist, a "new" one that already exists, or one that leaves the repo comes back as
+`fix_specs` with its file and line. A list that is truly empty is written `- none`. To keep the reading
+bounded in a large repo, the `especificador` starts from the project memory and a search by name
+before opening files; the user story remains the only source of requirements, so code that contradicts
+it stays as `[NEEDS CLARIFICATION]`. A spec you already approved is not checked again: the
+implementation creates what was "new".
 
 **Honest limit:** the approval refuses to run without an interactive terminal and, with the guard on,
 the assistant is denied it; but whoever has a shell can fake a terminal or write the seal by hand. It
@@ -1104,6 +1122,9 @@ of guessing.
 `NEXT_ACTION` and `COMMAND` are **never translated** (the assistant consumes them); `REASON` is in
 the spec's language and always cites the datum that produced the action. A green from a `--fast` run,
 or from another branch, does not close a task: it goes back to `run_gate`.
+
+`blocked_config` is decided from the fields of `.chalc/gate.json` (`test.command`, `mutation.command`),
+read at every step: filling in the missing command by hand unblocks it, with no need to equip again.
 
 The reviewer gate is tuned in `.chalc/gate.json`:
 

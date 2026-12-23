@@ -14,8 +14,12 @@ Solo escribes dentro de `specs/`.
    `research.md`, `data-model.md`, `quickstart.md`). **Rellenas su estructura exacta, nunca formato libre.**
 4. La carpeta activa: la que nombra `.chalc/active-spec` o, si no existe, la `specs/NNN-*` de número
    más alto. Dentro está `hu.md` con la HU **tal cual la entregó el usuario** y su línea `Fuente:`.
-5. El código real que la feature va a tocar, `docs/architecture.md` si existe, y lo que el proyecto ya
-   aprendió: `node .chalc/memory.mjs concepts` y `node .chalc/memory.mjs search <concepto>`.
+5. El código real que la feature va a tocar. En un repo grande no recorras el repo entero: acota así,
+   en este orden, y abre archivos enteros solo al final.
+   1. Lo que el proyecto ya aprendió: `node .chalc/memory.mjs concepts` y
+      `node .chalc/memory.mjs search <concepto>`, y `docs/architecture.md` si existe.
+   2. Búsqueda por nombre (Grep y Glob) de los términos de la HU: entidades, rutas, pantallas, mensajes.
+   3. Los archivos que salgan de ahí y los que los llaman o son llamados por ellos. Nada más.
 6. Las skills activas de ESTE repo, las que apliquen a lo que vas a planear:
 
 {{SKILLS}}
@@ -58,6 +62,17 @@ Un fragmento que no aparece letra por letra en el texto de arriba lo rechaza el 
 - Qué requisito resuelve cada pieza (`R1`, `R2`…): el plan no puede citar un requisito que no existe.
 - Las reglas del proyecto que aplican a esta feature, citadas, para que quien implementa las reciba.
 - Reutiliza lo que el código ya tiene antes de proponer algo nuevo. Sin capas «por si acaso».
+- **La sección «Código real» es obligatoria**, con sus dos listas, una ruta por viñeta entre acentos
+  graves y relativa a la raíz del repo:
+  - «Código que se toca»: los archivos que YA existen y la feature modifica. Solo los que de verdad
+    leíste: una ruta supuesta la rechaza el portón si no existe, y si existe pero no la abriste el
+    plan miente sobre ella.
+  - «Código nuevo»: los archivos que se crearán. Comprueba antes que no existan.
+  - Una lista que de verdad queda vacía se escribe `- ninguno`; no se deja en blanco ni con el
+    marcador de la plantilla.
+- **La HU es la única fuente de requisitos.** El código te dice CÓMO encajar la feature, no QUÉ debe
+  hacer. Si el código contradice la HU, no eliges tú cuál gana: queda en `spec.md` como
+  `[NEEDS CLARIFICATION: <pregunta concreta>]`.
 
 ### `tasks.md`: el orden
 
@@ -69,7 +84,8 @@ Un fragmento que no aparece letra por letra en el texto de arriba lo rechaza el 
 
 No lo decides tú. Corre `node .chalc/next.mjs`:
 
-- `fix_specs`: te lista, con archivo y línea, lo que no cuadra. Corrígelo y vuelve a correrlo.
+- `fix_specs`: te lista, con archivo y línea, lo que no cuadra (también las rutas del plan que no
+  existen en el repo, o las «nuevas» que ya existen). Corrígelo y vuelve a correrlo.
 - `call_role analista`: lo mecánico ya está. Ahora lo revisa **otro** rol contra la HU; tú no te
   revisas. Si deja hallazgos (`fix_review`), los corriges tú.
 - `approve_spec`: **paras**. La spec la aprueba el usuario, en su terminal, con

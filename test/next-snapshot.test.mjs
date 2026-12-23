@@ -173,7 +173,8 @@ test('R17 — las puertas salen de gate.json, con los defaults del portón si no
 });
 
 test('R9 — los campos pendientes de gate.json llegan al snapshot', async () => {
-  const root = await repo({ config: { spec: { dir: 'specs' }, pending: ['test.command'] } });
+  // Salen de los CAMPOS, leídos ahora: la lista `pending` guardada al equipar ya no decide nada.
+  const root = await repo({ config: { spec: { dir: 'specs' }, mutation: { command: 'npx stryker run' }, pending: [] } });
   const s = await take(root);
   assert.deepEqual(s.gate.pending, ['test.command']);
 });

@@ -703,8 +703,8 @@ cosas de la carpeta activa (`.chalc/active-spec` o, si no existe, la `specs/NNN-
 
 | Paso | Quién | Qué se comprueba |
 |---|---|---|
-| Coherencia mecánica | el portón (etapa `coherence`), sin IA | están `hu.md`, `spec.md`, `plan.md` y `tasks.md` de ESA carpeta (nunca los de una anterior); la HU tiene texto y `Fuente:`; cada fragmento `HU-n` aparece literal en la HU; cada requisito `R#` está en forma EARS y cita un `HU-n` que existe; cada `HU-n` lo cita algún requisito; el plan y las tareas solo citan requisitos reales; toda tarea cita un `R#` y todo requisito lo cubre una tarea; no queda ningún `[NEEDS CLARIFICATION]` |
-| Revisión | el rol `analista`, que no es quien la escribió | nada inventado, nada omitido, nada torcido respecto de la HU; su entrada en `.chalc/review.md` va atada a la **huella** de HU+spec+plan+tareas |
+| Coherencia mecánica | el portón (etapa `coherence`), sin IA | están `hu.md`, `spec.md`, `plan.md` y `tasks.md` de ESA carpeta (nunca los de una anterior); la HU tiene texto y `Fuente:`; cada fragmento `HU-n` aparece literal en la HU; cada requisito `R#` está en forma EARS y cita un `HU-n` que existe; cada `HU-n` lo cita algún requisito; el plan y las tareas solo citan requisitos reales; toda tarea cita un `R#` y todo requisito lo cubre una tarea; no queda ningún `[NEEDS CLARIFICATION]`; y, hasta que la apruebas, el plan contra el código real: cada ruta de «Código que se toca» existe en el repo, ninguna de «Código nuevo» existe todavía y ninguna sale del repo |
+| Revisión | el rol `analista`, que no es quien la escribió | nada inventado, nada omitido, nada torcido respecto de la HU; el plan encaja con los archivos que lista en «Código que se toca»; su entrada en `.chalc/review.md` va atada a la **huella** de HU+spec+plan+tareas |
 | Aprobación | **tú**, en tu terminal | `node .chalc/gate.mjs --approve-spec` pide teclear el nombre de la carpeta y sella esa huella en `.chalc/seals/<carpeta>.spec.json` |
 
 ```bash
@@ -721,6 +721,24 @@ La spec la redacta el rol **`especificador`**, que lee primero las reglas propia
 de inventarlo. Todo el recorrido se lanza con el comando **`/chalc-spec`** (en Codex, `$chalc-spec`),
 que chalc deja en cada asistente: trae la HU con `chalc spec`, encarga la redacción y **para** al
 llegar a tu aprobación.
+
+**El plan se escribe contra el código real.** `plan.md` lleva una sección obligatoria «Código real» con
+dos listas, una ruta por viñeta entre acentos graves:
+
+```markdown
+### Código que se toca
+- `src/payments/coupon.service.ts`
+
+### Código nuevo
+- `src/payments/coupon-limit.ts`
+```
+
+Una ruta que no existe, una «nueva» que ya existe o una que sale del repo vuelve como `fix_specs` con
+su archivo y línea. Una lista que de verdad queda vacía se escribe `- ninguno`. Para acotar la lectura
+en un repo grande, el `especificador` parte de la memoria del proyecto y de una búsqueda por nombre
+antes de abrir archivos; la HU sigue siendo la única fuente de requisitos, así que el código que la
+contradice queda como `[NEEDS CLARIFICATION]`. Una spec que ya aprobaste no se vuelve a comprobar: la
+implementación crea lo que era «nuevo».
 
 **Límite honesto:** la aprobación se niega sin una terminal interactiva y, con la guarda activa, el
 asistente la tiene denegada; pero quien tiene una shell puede simular una terminal o escribir el sello
@@ -1107,6 +1125,9 @@ el control en vez de adivinar.
 `NEXT_ACTION` y `COMMAND` **no se traducen** (los consume el asistente); `REASON` va en el idioma del
 spec y siempre cita el dato que produjo la acción. Un verde de una corrida `--fast`, o de otra rama,
 no cierra tarea: vuelve a `run_gate`.
+
+`blocked_config` se decide con los campos de `.chalc/gate.json` (`test.command`, `mutation.command`),
+leídos en cada paso: rellenar a mano el comando que falta desbloquea, sin volver a equipar.
 
 La puerta del revisor se ajusta en `.chalc/gate.json`:
 

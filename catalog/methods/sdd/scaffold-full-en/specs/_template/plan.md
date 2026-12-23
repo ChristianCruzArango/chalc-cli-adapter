@@ -34,6 +34,19 @@ Touches:
 
 Depends on: <none>
 
+## Real code (required)
+The plan is written against the code that exists, not the code one assumes. One path per bullet, in
+backticks and relative to the repo root; a note may follow. The gate checks every path.
+If a list is truly empty, write `- none`.
+
+### Code to change
+Files that ALREADY exist and that this spec modifies (the ones read to write this plan):
+- `<path/to/a/file/that/exists>`
+
+### New code
+Files that do NOT exist yet and that this spec creates:
+- `<path/to/the/new/file>`
+
 ## Traceability
 Every requirement in the spec is covered by at least one component:
 - R1 → ...

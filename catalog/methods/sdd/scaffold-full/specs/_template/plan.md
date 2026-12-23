@@ -34,6 +34,19 @@ Toca:
 
 Depende de: <ninguna>
 
+## Código real (obligatorio)
+El plan se escribe contra el código que existe, no contra el que se supone. Una ruta por viñeta, entre
+acentos graves y relativa a la raíz del repo; detrás puede ir una nota. El portón comprueba cada ruta.
+Si una lista de verdad queda vacía, escribe `- ninguno`.
+
+### Código que se toca
+Archivos que YA existen y que esta spec modifica (los que se leyeron para escribir este plan):
+- `<ruta/al/archivo/que/ya/existe>`
+
+### Código nuevo
+Archivos que todavía NO existen y que esta spec crea:
+- `<ruta/al/archivo/nuevo>`
+
 ## Trazabilidad
 Cada requisito de la spec queda cubierto por al menos un componente:
 - R1 → ...

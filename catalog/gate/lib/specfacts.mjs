@@ -7,6 +7,7 @@
 // lado, podrían discrepar sobre si una spec está aprobada.
 
 import { coherenceProblems } from './coherence.mjs';
+import { planCodeProblems } from './plancode.mjs';
 import { readSeal } from './specseal.mjs';
 import { readSpecSet } from './specset.mjs';
 import { huHash, specFingerprint } from './specprint.mjs';
@@ -18,5 +19,8 @@ export async function specFacts(root, specDir) {
   const fingerprint = specFingerprint(set.files);
   const facts = { ...set, seal, fingerprint, huHash: huHash(set.files['hu.md']) };
   // Aprobada = el usuario selló EXACTAMENTE este contenido. Cualquier edición posterior la invalida.
-  return { ...facts, problems: coherenceProblems(facts), approved: seal?.fingerprint === fingerprint };
+  const approved = seal?.fingerprint === fingerprint;
+  // Lo que se decide con los textos, y después lo único que pide mirar el repo: las rutas que nombra el plan.
+  const problems = [...coherenceProblems(facts), ...await planCodeProblems(root, { ...facts, approved })];
+  return { ...facts, problems, approved };
 }

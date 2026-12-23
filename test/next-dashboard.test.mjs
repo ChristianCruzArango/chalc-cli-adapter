@@ -26,12 +26,15 @@ const TOUCHED = Date.parse('2026-08-09T12:00:00Z');
 
 // Un lado de workspace es un repo EQUIPADO: lleva su portón y su advisor dentro. Sin emitirlos, el
 // dashboard no tendría a quién preguntar — que es justamente el caso `ask_human` de más abajo.
+// Un gate.json completo: lo pendiente sale de los campos (`test.command`, `mutation.command`), no de una lista guardada.
+const COMPLETE = { spec: { dir: 'specs' }, test: { command: 'npm test' }, mutation: { command: 'npx stryker run' }, language: 'es' };
+
 async function side({ tasks = '- [x] T1\n- [ ] T2 — en esto voy\n', state, review, config } = {}) {
   const dest = await mkdtemp(join(tmpdir(), 'chalc-dash-next-'));
   await mkdir(join(dest, 'specs', SPEC), { recursive: true });
   await emitGate(dest, { role: 'back', language: 'es' });
   await emitNext(dest);
-  await writeFile(join(dest, '.chalc', 'gate.json'), JSON.stringify(config ?? { spec: { dir: 'specs' }, pending: [], language: 'es' }));
+  await writeFile(join(dest, '.chalc', 'gate.json'), JSON.stringify(config ?? COMPLETE));
   // Una carpeta coherente y aprobada alrededor de esas tareas (spec 024): aquí se prueba el ciclo de tarea.
   const texts = { ...coherentTexts(), 'tasks.md': tasks.replace(/^(- \[[ x]\] T\d+)/gm, '$1 (R1)') };
   for (const [rel, content] of Object.entries(coherentSpec(`specs/${SPEC}`, { texts }))) {
@@ -60,7 +63,7 @@ test('R21 — el dashboard obtiene el NEXT_ACTION de un lado', async () => {
 
 test('R21 — distingue un lado bloqueado por configuración de uno trabajando', async () => {
   const working = await sideAdvice(await side());
-  const blocked = await sideAdvice(await side({ config: { spec: { dir: 'specs' }, pending: ['test.command'], language: 'es' } }));
+  const blocked = await sideAdvice(await side({ config: { ...COMPLETE, test: { command: '' } } }));
 
   assert.equal(blocked.action, 'blocked_config');
   assert.notEqual(working.action, 'blocked_config');

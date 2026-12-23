@@ -18,6 +18,7 @@ import { join } from 'node:path';
 import { currentBranch, headCommit, taskScope } from '../../gate/lib/changed.mjs';
 import { scopeHash } from '../../gate/lib/fingerprint.mjs';
 import { CONFIG_REL, loadConfig } from '../../gate/lib/config.mjs';
+import { pendingKeys } from '../../gate/lib/pending.mjs';
 import { STATE_REL } from '../../gate/lib/evidence.mjs';
 import { textOf } from '../../gate/lib/data.mjs';
 import { activeSpecFile } from '../../gate/lib/spec.mjs';
@@ -187,16 +188,21 @@ async function gateFacts(root, now) {
   return parsed.exists ? { ...parsed, currentScopeHash: await scopeHash(root, parsed.scopeFiles) } : parsed;
 }
 
+// Lo que le falta a `gate.json` para medir, calculado AHORA desde sus campos y no desde la lista `pending` que
+// quedó guardada al equipar: quien rellena el comando a mano se desbloquea sin volver a equipar. Sin config
+// legible no hay campos que mirar: eso ya lo dice el portón al correr, y aquí no se inventa una lista.
+const pendingOf = (loaded) => (loaded?.config && !loaded.error ? pendingKeys(loaded.config) : []);
+
 // Los hechos del repo en `root`. Las lecturas del portón se inyectan para poder probar el manejo de
 // fallos sin romper la instalación. Devuelve el snapshot que consume `decide`.
 export async function snapshot(root, {
   changed = taskScope, branch = currentBranch, config = loadConfig, findSpec = activeSpecFile, head = headCommit, now = Date.now()
 } = {}) {
   const problems = [];
-  const gateConfig = (await attempt(problems, CONFIG_REL, () => config(root), null))?.config || {};
+  const loaded = await attempt(problems, CONFIG_REL, () => config(root), null);
+  const gateConfig = loaded?.config || {};
 
   const scope = await readScope(problems, () => changed(root));
-  const files = scope.files;
   const currentRef = await attempt(problems, 'git', () => branch(root), '');
 
   const specDir = gateConfig.spec?.dir || 'specs';
@@ -213,10 +219,10 @@ export async function snapshot(root, {
     specs,
     closing,
     tdd,
-    gate: { ...gate, pending: Array.isArray(gateConfig.pending) ? gateConfig.pending : [] },
+    gate: { ...gate, pending: pendingOf(loaded) },
     review: { ...lastReview(reviewText), entries: allReviews(reviewText) },
     // `touched` (spec 020, R15): todo lo que la tarea cambió, config incluida; las citas de un rol valen contra eso.
-    changed: { files, touched: scope.touched || [], newestMtime: await newestOf(root, files), source: scope.source, undetermined: scope.undetermined },
+    changed: { files: scope.files, touched: scope.touched || [], newestMtime: await newestOf(root, scope.files), source: scope.source, undetermined: scope.undetermined },
     flow,
     ...await sidesFacts(problems, { root, sides: flow.sides, specDir, findSpec }),
     git: { isRepo: !!currentRef, branch: currentRef, head: currentHead || '' },

@@ -1359,7 +1359,7 @@ it hands each role its order and says what it is launched with.
 | `especificador` | Drafts spec, plan and tasks from the verbatim story | alto |
 | `analista` | Reviews the spec against the story (author ≠ reviewer) | alto |
 | `lider` | One per feature: dispatches, collects verdicts, reworks or escalates. Writes no code and does not talk to you | alto |
-| `desarrollador` | One per spec, in its worktree: registered red → minimal code → gate, task by task | **medio** |
+| `desarrollador` | One per spec, in its worktree: registered red → minimal code → gate, task by task. Carries its own secure-coding rules, which do not replace the `seguridad` review | **medio** |
 | `seguridad` | OWASP A01–A10 on every delivery | alto |
 | `revisor` | Requirements and project rules on every delivery | alto |
 | `disenador` | Only with an interface: decides the composition of each screen in `design.md`, before your approval | alto |

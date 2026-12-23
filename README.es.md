@@ -1358,7 +1358,7 @@ a cada rol su orden y dice con qué se lanza.
 | `especificador` | Redacta spec, plan y tareas desde la HU literal | alto |
 | `analista` | Revisa la spec contra la HU (autor ≠ revisor) | alto |
 | `lider` | Uno por feature: despacha, recoge veredictos, rehace o escala. No escribe código ni te habla | alto |
-| `desarrollador` | Uno por spec, en su worktree: rojo registrado → código mínimo → portón, tarea a tarea | **medio** |
+| `desarrollador` | Uno por spec, en su worktree: rojo registrado → código mínimo → portón, tarea a tarea. Lleva sus propias reglas de código seguro, que no sustituyen la revisión de `seguridad` | **medio** |
 | `seguridad` | OWASP A01–A10 sobre cada entrega | alto |
 | `revisor` | Requisitos y reglas del proyecto sobre cada entrega | alto |
 | `disenador` | Solo con interfaz: decide la composición de cada pantalla en `design.md`, antes de tu aprobación | alto |

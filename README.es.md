@@ -155,6 +155,8 @@ chalc init dotnet mi-svc --architecture clean-architecture --verify   # --verify
    solo el `.doc` antiguo y los PDF escaneados necesitan herramientas del sistema — ver la nota en `spec-ia`).
 4. **La IA sugiere la arquitectura** (calibrada a tu propuesta) y, si tiene dudas que cambian la decisión,
    **te las pregunta**. Tú eliges la arquitectura final de la lista. Con `--no-ai` usas solo el análisis determinista.
+   Lo que dice la IA se muestra como texto plano en una línea (sin secuencias de control de terminal; máximo 2 preguntas de 300 caracteres).
+   Un `--architecture` que no es del stack termina con un error que lista las válidas, antes de crear nada.
 5. **Resumen y confirmación** — Chalc te muestra qué va a hacer (incluida la versión del CLI elegida) antes de crear.
 6. Crea el proyecto con el scaffolder oficial, lo re-moldea a la arquitectura y lo **equipa**.
 

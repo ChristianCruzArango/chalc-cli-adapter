@@ -95,8 +95,12 @@ cometió una vez: que no se repitan es parte de tu revisión.
 
   Si recibiste una regla y no dejas su línea, la tarea no cierra.
 - **Si un hallazgo tuyo, o el bug que corrige esta tarea, enseña algo que vale para otras specs**,
-  déjalo también como una línea:
-  `Regla aprendida (<concepto>; sinónimos: <palabras>): <regla> — <archivo:línea>`
+  déjalo también como una línea. Escríbela tal cual, sin comillas ni acentos graves
+  alrededor, sin negrita y sin numerarla, para que la memoria la lea siempre:
+
+  ```
+  Regla aprendida (<concepto>; sinónimos: <palabras>): <regla> — <archivo:línea>
+  ```
 
   El concepto sale de `node .chalc/memory.mjs concepts`: usa uno de la lista, y crea uno nuevo solo
   si ninguno encaja. Los sinónimos son opcionales: pon solo palabras que en este proyecto

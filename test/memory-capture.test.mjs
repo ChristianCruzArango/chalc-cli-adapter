@@ -117,5 +117,5 @@ test('R6: the synonyms a role gives with a rule are learned by the repo', async 
 
 test('R11: with nothing written by the cycle, capture stores nothing and does not fail', async () => {
   const root = await repo({});
-  assert.deepEqual(await capture(root, { now: new Date() }), { rules: 0, decisions: 0 });
+  assert.deepEqual(await capture(root, { now: new Date() }), { rules: 0, decisions: 0, rejected: [] });
 });

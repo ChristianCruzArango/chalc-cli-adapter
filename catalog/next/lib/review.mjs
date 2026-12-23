@@ -46,7 +46,18 @@ const REVIEWED = /^(?:revisado|reviewed)$/i;
 // Una regla aprendida (spec 015, R11): `Regla aprendida (<concepto>[; sinónimos: a, b]): <regla>`. La
 // deja un rol cuando un hallazgo o un bug enseña algo que vale para otras specs; la memoria la
 // captura al cerrar la tarea.
-const LEARNED = /^\s*[-*]?\s*(?:regla aprendida|learned rule)\s*\(([^);]+)(?:;\s*(?:sin[oó]nimos|synonyms)\s*:\s*([^)]*))?\)\s*:\s*(.+)$/i;
+//
+// Quien la escribe es un modelo, y un modelo adorna: la mete entre acentos graves, la pone en negrita, la
+// numera. Esos adornos se quitan antes de leerla (`unwrapped`); el formato de dentro sigue siendo estricto.
+const LEARNED = /^(?:regla aprendida|learned rule)\s*\(([^);]+)(?:;\s*(?:sin[oó]nimos|synonyms)\s*:\s*([^)]*))?\)\s*:\s*(.+)$/i;
+// Las dos palabras, enteras («Reglas aprendidas» es prosa, no una regla).
+const LEARNED_WORDS = /^(?:regla aprendida|learned rule)(?![\p{L}\p{N}])/iu;
+// Una línea que QUISO ser regla aprendida: tras las palabras viene el concepto o los dos puntos.
+const LEARNED_INTENT = /^(?:regla aprendida|learned rule)\s*[:(]/i;
+// Lo que va delante de la línea: viñeta, numeración o cita, en cualquier combinación.
+const LIST_MARK = /^\s*(?:(?:[-+>]\s*|\*\s+|\d+[.)]\s+))*/;
+// Las envolturas de markdown. Las dobles van antes: `**` no es dos veces `*`.
+const WRAPS = ['**', '__', '`', '*', '_'];
 
 // La confirmación de una regla entregada (spec 015, R17): `- Regla <id>: cumple — archivo:línea`,
 // `no cumple — archivo:línea` o `no aplica — <motivo>`, en los dos idiomas del spec.
@@ -110,11 +121,36 @@ const confirmationOf = (line) => {
     : { id, status: /^(?:cumple|complies)$/i.test(word) ? 'complies' : 'violates', refs: rest.match(/[\w./\\-]+:\d+/g) || [] };
 };
 
+// Quita el cierre de la envoltura `wrap` que se abrió al principio de `text`. Si cierra en la cabecera
+// (`**Regla aprendida** (…)`, `**Regla aprendida (…):** …`) es ese; si no, el que termina la línea. Las
+// marcas de en medio son de la regla (`**Nunca**`, un `código`) y no se tocan.
+function closeWrap(text, wrap) {
+  const head = Math.max(text.indexOf(':'), LEARNED_WORDS.exec(text)?.[0].length ?? -1) + 1;
+  const first = text.indexOf(wrap);
+  const at = first >= 0 && first <= head ? first : (text.endsWith(wrap) ? text.length - wrap.length : -1);
+  return at < 0 ? text : `${text.slice(0, at)}${text.slice(at + wrap.length)}`.trim();
+}
+
+// La línea sin lo que un modelo le pone alrededor: viñeta o número delante, y acentos graves o negrita
+// envolviéndola.
+function unwrapped(line) {
+  let text = line.replace(LIST_MARK, '').trim();
+  for (let wrap = WRAPS.find((w) => text.startsWith(w)); wrap; wrap = WRAPS.find((w) => text.startsWith(w))) {
+    text = closeWrap(text.slice(wrap.length).trim(), wrap);
+  }
+  return text;
+}
+
+// Lo que una línea dice de reglas aprendidas: `{ rule }` si se entiende, `{ unread }` si empieza como una
+// pero no cumple el formato (sin concepto, concepto mal puesto, sin texto), o null si habla de otra cosa.
+// Lo que no se entiende NO se interpreta —no se inventa un concepto—, pero tampoco se calla: quien captura
+// lo avisa.
 const learnedOf = (line) => {
-  const m = LEARNED.exec(line);
-  if (!m) return null;
+  const text = unwrapped(line);
+  const m = LEARNED.exec(text);
+  if (!m) return LEARNED_INTENT.test(text) ? { unread: line.trim() } : null;
   const synonyms = (m[2] || '').split(',').map((s) => s.trim()).filter(Boolean);
-  return { concept: m[1].trim(), synonyms, text: m[3].trim() };
+  return { rule: { concept: m[1].trim(), synonyms, text: m[3].trim() } };
 };
 
 // La huella de la spec que revisó un rol de cadencia `spec` (spec 024, R10): `- Huella: <16 hex>` o
@@ -127,7 +163,9 @@ const fingerprintOf = (body) => body.map((line) => FINGERPRINT.exec(line)).find(
 // contrato, no este lector.
 function bodyFacts(body) {
   const checklist = {};
-  const learned = body.map(learnedOf).filter(Boolean);
+  const marks = body.map(learnedOf).filter(Boolean);
+  const learned = marks.filter((mark) => mark.rule).map((mark) => mark.rule);
+  const unreadLearned = marks.filter((mark) => mark.unread).map((mark) => mark.unread);
   const confirmations = Object.fromEntries(body.map(confirmationOf).filter(Boolean).map((c) => [c.id, c]));
   const items = itemsOf(body);
   const followups = Object.fromEntries(body.map(followupOf).filter(Boolean));
@@ -140,7 +178,7 @@ function bodyFacts(body) {
       ? { status: 'reviewed', refs: rest.match(/[\w./\\-]+:\d+/g) || [] }
       : { status: 'na', reason: rest.trim() };
   }
-  return { checklist, numbered: items.length, items, learned, confirmations, followups, requirements, fingerprint: fingerprintOf(body) };
+  return { checklist, numbered: items.length, items, learned, unreadLearned, confirmations, followups, requirements, fingerprint: fingerprintOf(body) };
 }
 
 // Cada encabezado `##` con las líneas que tiene debajo, hasta el siguiente.

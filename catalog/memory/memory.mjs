@@ -32,8 +32,9 @@ const COMMANDS = {
     return { code: 0, out: listConcepts(await loadConcepts(root)).join('\n') };
   },
   async capture(args, root, now, tx) {
-    const { rules, decisions } = await capture(root, { now });
-    return { code: 0, out: tx.captured(rules, decisions) };
+    // Lo que quiso ser regla aprendida y no se entendió se dice aquí: es el único sitio donde alguien lo lee.
+    const { rules, decisions, rejected } = await capture(root, { now, warned: true });
+    return { code: 0, out: [tx.captured(rules, decisions), ...(rejected.length ? [tx.rejected(rejected)] : [])].join('\n') };
   },
   // Lo que se repitió y espera a que el usuario decida si es regla de todo el equipo (spec 036, R6).
   async candidates(args, root, now, tx) {

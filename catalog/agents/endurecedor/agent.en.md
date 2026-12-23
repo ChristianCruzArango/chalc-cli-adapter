@@ -62,8 +62,12 @@ made once: not repeating them is part of your review.
 
   If you received a rule and leave no line for it, the task does not close.
 - **If a finding of yours, or the bug this task fixes, teaches something that holds for other
-  specs**, also leave it as one line:
-  `Learned rule (<concept>; synonyms: <words>): <rule> — <file:line>`
+  specs**, also leave it as one line. Write it as is, without quotes or backticks around it,
+  not in bold and not numbered, so the memory always reads it:
+
+  ```
+  Learned rule (<concept>; synonyms: <words>): <rule> — <file:line>
+  ```
 
   The concept comes from `node .chalc/memory.mjs concepts`: use one from the list, and create a new
   one only if none fits. Synonyms are optional: add only words that in this project always mean

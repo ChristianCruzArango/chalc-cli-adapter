@@ -1,6 +1,9 @@
 // text.mjs — lo que la línea de comandos de la memoria dice, en el idioma del proyecto (`language`
 // de .chalc/gate.json), igual que el portón: paridad exacta de claves entre es y en.
 
+// Una línea rechazada, recortada: el aviso tiene que caber en la salida de un comando.
+const clip = (line) => `  · ${line.length > 160 ? `${line.slice(0, 159)}…` : line}`;
+
 const TEXT = {
   es: {
     usage: [
@@ -17,6 +20,10 @@ const TEXT = {
     nothingFound: 'Nada en la memoria sobre eso.',
     noEntry: (id) => `No hay ninguna entrada con id ${id}.`,
     captured: (rules, decisions) => `Memoria: ${rules} regla(s) y ${decisions} decisión(es) capturadas.`,
+    rejected: (lines) => [
+      `${lines.length} línea(s) de «Regla aprendida» no se entendieron y NO se guardaron. Reescríbelas así, sin comillas ni acentos graves: Regla aprendida (<concepto>): <regla>`,
+      ...lines.map(clip)
+    ].join('\n'),
     compacted: 'Memoria compactada.',
     notNeeded: 'No hacía falta compactar.',
     noCandidates: 'Nada se ha repetido todavía.',
@@ -40,6 +47,10 @@ const TEXT = {
     nothingFound: 'Nothing in memory about that.',
     noEntry: (id) => `There is no entry with id ${id}.`,
     captured: (rules, decisions) => `Memory: ${rules} rule(s) and ${decisions} decision(s) captured.`,
+    rejected: (lines) => [
+      `${lines.length} "Learned rule" line(s) were not understood and were NOT stored. Rewrite them like this, without quotes or backticks: Learned rule (<concept>): <rule>`,
+      ...lines.map(clip)
+    ].join('\n'),
     compacted: 'Memory compacted.',
     notNeeded: 'No compaction was needed.',
     noCandidates: 'Nothing has been repeated yet.',

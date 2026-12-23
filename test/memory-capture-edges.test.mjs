@@ -82,7 +82,7 @@ test('R11: an entry dated exactly at the last capture is not captured again', as
   const root = await withReview(ENTRY('2026-10-07T15:00:00Z', 'revisor', 'Regla aprendida (dinero): Redondear'), {
     '.chalc/memory/state.json': JSON.stringify({ capturedUntil: '2026-10-07T15:00:00.000Z' })
   });
-  assert.deepEqual(await capture(root, { now: NOW }), { rules: 0, decisions: 0 });
+  assert.deepEqual(await capture(root, { now: NOW }), { rules: 0, decisions: 0, rejected: [] });
 });
 
 const STATE = (date) => JSON.stringify({ date, verdict: 'pass', suppressions: [{ file: 'src/a.mjs', line: 3, rule: 'weak-hash', reason: 'checksum de caché sin uso criptográfico' }] });

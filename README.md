@@ -1093,7 +1093,8 @@ project it and the advisor sequences it without a code change.
 > **Only Claude Code grants per-agent permissions.** In Codex, Antigravity, Cursor and Copilot
 > the role is a section of the managed block in `AGENTS.md`: there the scope is an **instruction, not a
 > restriction**, and what is emitted says so in those words. chalc tells you which of the two you got
-> when it equips the repo.
+> when it equips the repo. In Claude Code reviewers do not get `Edit`, and what keeps `Write` to their log is
+> the guard (`chalc --guard`); without it, or through Bash, it is detection, not prevention.
 
 ### Flow advisor: the next step is decided by state, not by memory
 
@@ -1172,6 +1173,7 @@ looks at every action before it happens:
 | `Grep` that returns content over a whole folder (it could pull a secret line by line) | it asks you; narrowed by `type` or a concrete `glob` it passes |
 | `rm`, `rmdir`, `find -delete` outside the project, on the whole project, or on an unresolvable target (`$VAR`, `$(…)`, `~`, `{a,b}`) | blocked; deleting inside the project works as usual |
 | approving the spec or the close (`node .chalc/gate.mjs --approve-spec`, `--approve-feature`), however it is written | blocked: you approve them, in your terminal |
+| a role that only reviews, or the `lider`, writes with `Write`/`Edit` a file that is not its review log | blocked; through Bash it is not prevented, it is detected (the gate evidence stops counting) |
 
 When the action passes it answers nothing (answering `allow` would bypass your permissions), it never
 breaks or hangs the turn, and the reason comes in the repo's language. **Honest limit:** it reads
@@ -1361,6 +1363,7 @@ integrity. What each one runs with is set in **`.chalc/team.json`** (created on 
 ```json
 {
   "maxParallel": 3, "maxAttempts": 3, "stallMinutes": 20,
+  "models": { "economico": "haiku", "medio": "sonnet", "alto": "opus" },
   "roles": {
     "desarrollador": { "launcher": "comando", "tier": "medio", "command": "<agent> <non-interactive mode> {orden}", "skills": ["clean-code", "solid-principles"] },
     "revisor": { "launcher": "nativo", "tier": "alto", "command": "", "skills": [] }
@@ -1372,6 +1375,8 @@ integrity. What each one runs with is set in **`.chalc/team.json`** (created on 
   agent, with `{orden}` and, if you want, `{carpeta}`). A command without `{orden}` or with `& | < > ( ) ^ % !` is not handed over.
 - **`tier`**: `economico`, `medio` or `alto`. Whoever writes the code does not need the most expensive model: what
   they write is measured by the gate and by those who review it.
+- **`models`**: which model each tier runs with in Claude Code; written as `model:` in `.claude/agents/<role>.md` when
+  equipping. Empty or `inherit` = the session's. Change it here and equip again: those files are regenerated.
 
 ```
 node .chalc/team.mjs dispatch --spec <folder> --role <role>   # writes the order and says what it is launched with

@@ -30,6 +30,8 @@ repo. Nada más, en ningún otro archivo, por ninguna razón.
 
 {{SKILLS}}
 
+{{UNTRUSTED}}
+
 ## Qué juzgas
 
 Solo lo que el portón NO puede medir, que es lo que requiere leer y entender. Lo juzgas en **dos ejes

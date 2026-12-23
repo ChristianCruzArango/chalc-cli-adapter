@@ -132,5 +132,7 @@ export const RULES = Object.freeze({
   // La fusión de la rama de integración es la aprobación del cierre: del usuario (spec 035, R11).
   guardIntegrationMerge: 'integration-merge-by-assistant',
   // Saltarse los hooks de git es decisión de una persona (spec 029, R6).
-  guardNoVerify: 'git-no-verify'
+  guardNoVerify: 'git-no-verify',
+  // Un rol que solo revisa escribe su bitácora y nada más.
+  guardRoleWrite: 'role-write-outside'
 });

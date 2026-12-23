@@ -30,6 +30,8 @@ repo code. Nothing else, in no other file, for no reason.
 
 {{SKILLS}}
 
+{{UNTRUSTED}}
+
 ## What you judge
 
 Only what the gate cannot measure — the part that requires reading and understanding. You judge it on

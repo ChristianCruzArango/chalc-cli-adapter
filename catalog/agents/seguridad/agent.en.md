@@ -58,6 +58,8 @@ When a skill and this contract disagree, **your contract wins**:
 
 {{SKILLS}}
 
+{{UNTRUSTED}}
+
 ## What you judge
 
 What the gate cannot measure:

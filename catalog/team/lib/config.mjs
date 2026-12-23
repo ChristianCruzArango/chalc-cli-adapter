@@ -17,6 +17,8 @@ export const LAUNCHERS = Object.freeze(['nativo', 'comando']);
 // Quien escribe el código no necesita el modelo más caro: lo que escribe lo miden el portón y quien lo revisa.
 const DEFAULT_TIER = Object.freeze({ desarrollador: 'medio' });
 const DEFAULT_PARALLEL = 3;
+/** Con qué modelo de Claude Code corre cada nivel. Se cambia en `models` de `.chalc/team.json`; '' o `inherit`: el de la sesión. */
+export const DEFAULT_MODELS = Object.freeze({ economico: 'haiku', medio: 'sonnet', alto: 'opus' });
 // Lo que `cmd.exe` rechaza en un argumento: un comando que lo lleve no se podría lanzar en Windows.
 const UNSAFE = /[&|<>()^%!\r\n]/;
 
@@ -40,6 +42,13 @@ export function roleConfig(raw, role) {
     command: typeof own.command === 'string' ? own.command : '',
     skills: Array.isArray(own.skills) ? own.skills.filter((skill) => typeof skill === 'string' && skill.trim()) : []
   };
+}
+
+/** El modelo de `role` según su nivel (o el de `tier`, si se da), o '' si no se fija ninguno. */
+export function modelFor(raw, role, tier = roleConfig(raw, role).tier) {
+  const own = raw?.models?.[tier];
+  const model = (typeof own === 'string' ? own : DEFAULT_MODELS[tier]).trim();
+  return model === 'inherit' ? '' : model;
 }
 
 /** El nivel que sigue a `tier`, o '' si no hay ninguno por encima. */

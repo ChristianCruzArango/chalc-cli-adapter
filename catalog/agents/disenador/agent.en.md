@@ -16,6 +16,8 @@ approves it with the spec. **You write no code** and touch nothing outside the s
 
 {{SKILLS}}
 
+{{UNTRUSTED}}
+
 ## What you write
 
 `design.md` in the spec's folder, with one section per screen:

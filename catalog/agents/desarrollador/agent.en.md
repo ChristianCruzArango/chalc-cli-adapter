@@ -14,6 +14,8 @@ spec's worktree. You do not talk to the user and you do not call other roles: wh
 
 {{SKILLS}}
 
+{{UNTRUSTED}}
+
 ## How you work each task
 
 The next step is decided by the advisor, not by you: run `node .chalc/next.mjs`, do what it says and ask it

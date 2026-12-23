@@ -1,6 +1,7 @@
 // guard.mjs — la guarda del asistente (spec 017, R1–R5). Responsabilidad ÚNICA: convertir el evento de
 // un hook `PreToolUse` en la respuesta que el asistente entiende. Razón de cambio: el formato de esa
-// respuesta. Qué se pregunta o se bloquea lo decide `lib/guard-rules.mjs`; aquí no hay criterio.
+// respuesta. Qué se pregunta o se bloquea lo deciden `lib/guard-rules.mjs` y, para lo que escribe un rol,
+// `lib/guard-scope.mjs`; aquí no hay criterio.
 //
 // Este archivo lo emite chalc dentro de `.chalc/gate/`. Se invoca desde un hook de Claude Code:
 //
@@ -14,6 +15,7 @@
 //   - Sube el listón, no es inviolable: un comando ofuscado a propósito puede esquivarla.
 
 import { decide } from './lib/guard-rules.mjs';
+import { scopeVerdict } from './lib/guard-scope.mjs';
 import { loadConfig } from './lib/config.mjs';
 import { messageOf } from './lib/i18n.mjs';
 import { readStdin } from './lib/stdin.mjs';
@@ -34,7 +36,7 @@ export function hookOutput({ decision, rule, data }, lang) {
 export async function guardEvent(stdin, { root }) {
   let event;
   try { event = JSON.parse(stdin); } catch { return null; }
-  const verdict = decide(event, { root });
+  const verdict = await scopeVerdict(event, { root }) || decide(event, { root });
   // `hookOutput` ya calla ante `allow`; volver aquí antes evita leer `gate.json` en CADA acción del
   // asistente, que es cuando corre la guarda.
   if (verdict.decision === 'allow') return null;

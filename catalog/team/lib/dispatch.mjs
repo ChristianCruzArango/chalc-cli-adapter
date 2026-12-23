@@ -11,7 +11,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { option } from './cliargs.mjs';
-import { commandProblem, readTeamConfig, resolveCommand, roleConfig } from './config.mjs';
+import { commandProblem, modelFor, readTeamConfig, resolveCommand, roleConfig } from './config.mjs';
 import { appendEvent, readLedger, readStatus } from './ledger.mjs';
 import { orderText } from './order.mjs';
 import { lessonsFor } from '../../memory/lib/lessons.mjs';
@@ -44,6 +44,15 @@ const TIMELY = {
 function launchOf(config, role, found) {
   const own = roleConfig(config, role);
   return role === 'desarrollador' ? { ...own, tier: found.developer.tier || own.tier } : own;
+}
+
+/**
+ * El modelo que quien despacha tiene que indicar al lanzar el subagente, o ''. El archivo del rol en `.claude/agents/`
+ * fija el del nivel CONFIGURADO: si la spec se relanzó con otro nivel, sin esto correría con el mismo modelo.
+ */
+export function raisedModel(root, config, role, { launcher, tier }) {
+  if (launcher !== 'nativo' || tier === roleConfig(config, role).tier) return '';
+  return existsSync(join(root, '.claude', 'agents', `${role}.md`)) ? modelFor(config, role, tier) : '';
 }
 
 // Por qué no se puede despachar: [problema, dato], o null.
@@ -87,7 +96,8 @@ export async function dispatchRole(ctx) {
   const feature = (await readStatus(ctx.root, { now: ctx.now })).features.find((f) => f.specs.some((s) => s.spec === spec));
   const found = feature?.specs.find((s) => s.spec === spec);
   const kind = designerKind(role, found) || kindOf(role, { task: await rolesOf(ctx.root, 'task'), feature: await rolesOf(ctx.root, 'feature') });
-  const facts = { spec, role, found, feature, kind, launch: found ? launchOf(await readTeamConfig(ctx.root), role, found) : null };
+  const config = await readTeamConfig(ctx.root);
+  const facts = { spec, role, found, feature, kind, launch: found ? launchOf(config, role, found) : null };
   const refused = whyNot(ctx, facts);
   if (refused) { ctx.write(ctx.t.problems[refused[0]](refused[1])); return 1; }
   const data = await orderData(ctx, facts);
@@ -98,6 +108,8 @@ export async function dispatchRole(ctx) {
   const instructions = createHash('sha256').update(await readFile(join(ctx.root, '.chalc', 'roles', `${role}.md`))).digest('hex').slice(0, 8);
   await appendEvent(ctx.root, { type: 'dispatched', spec, role, launcher: data.launcher, tier: data.tier, instructions }, { now: ctx.now });
   ctx.write(ctx.t.dispatched({ role, spec, file, launcher: data.launcher, tier: data.tier }));
+  const model = raisedModel(ctx.root, config, role, facts.launch);
+  if (model) ctx.write(ctx.t.launchModel(model));
   if (data.launcher === 'comando') ctx.write(resolveCommand(facts.launch.command, { order: file, dir: data.dir }));
   return 0;
 }

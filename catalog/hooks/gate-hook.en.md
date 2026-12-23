@@ -111,7 +111,7 @@ barrier: before each action, the guard looks at it and decides.
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Read|Grep|Glob|NotebookRead",
+        "matcher": "Bash|Read|Grep|Glob|NotebookRead|Write|Edit|MultiEdit|NotebookEdit",
         "hooks": [
           { "type": "command", "command": "node .chalc/gate/guard.mjs" }
         ]
@@ -129,6 +129,7 @@ barrier: before each action, the guard looks at it and decides.
 | Reading `.env`, `.envrc`, SSH keys, `.npmrc`, `.pypirc`, `.netrc`, `*.pem`, `*.tfvars`, `kubeconfig`, `.docker/config.json`… when they are NAMED: `Read`, the path or `glob` of `Grep`/`Glob`, or a word of a shell command | **Blocked.** Their contents would enter the model's context. Value-less templates (`.env.example`, `.env.sample`, `.env.template`) can be read. |
 | `Grep` with `output_mode: content` over a folder (no path, `.`, `src/`…) not narrowed by `glob` or `type` | **Asks you.** It could dump lines of a `.env` it does not name. |
 | `rm`, `rmdir` or `find … -delete` outside the project, on the whole project, or on a target that cannot be resolved (`$VAR`, `$(…)`, `~`, `{a,b}`) | **Blocked.** Inside the project, deleting works as usual. |
+| A role that only reviews (`analista`, `seguridad`, `revisor`, `endurecedor`) or the `lider` writes with `Write`/`Edit` a file that is not its own (`.chalc/review.md`; for the `lider`, none) | **Blocked.** What it writes through Bash (`sed -i`, `cat >`) is not prevented: it is detected later, because the gate evidence stops counting. |
 
 The reason for each question or block comes in the repo's language (`.chalc/gate.json`) and names the
 command or file that caused it. If a blocked action is the one you wanted, run it yourself.
@@ -165,8 +166,8 @@ also inside a chain (`npm test && git push`); the hook sees what a prefix permis
 (`git -C . push`, `/usr/bin/git push`, `bash -c "git push"`). When you tell it to commit or push, you accept
 the prompt and it happens; if you did not tell it to, you reject it.
 
-- Whatever you already have in the file is kept; running it again duplicates nothing. If it is not valid
-  JSON, chalc leaves it untouched and warns you.
+- Whatever you already have in the file is kept; running it again duplicates nothing and brings the guard of a
+  previous version up to date (the one that did not look at what roles write). If it is not valid JSON, chalc leaves it untouched and warns you.
 - It adds `.claude/settings.local.json` to the `.gitignore`.
 - `chalc --no-guard` removes only what chalc added; if nothing else is left, the file goes away.
 - `--dry-run` lists it without writing. Claude Code only: with another assistant it warns and writes nothing.

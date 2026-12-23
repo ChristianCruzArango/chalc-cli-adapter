@@ -10,6 +10,8 @@ a través de `node .chalc/team.mjs`.
 
 {{SKILLS}}
 
+{{UNTRUSTED}}
+
 ## Tu bucle
 
 Mira el estado y, por cada spec de tu feature, haz lo que su estado pide. Anota lo que haces con
@@ -26,8 +28,8 @@ Mira el estado y, por cada spec de tu feature, haz lo que su estado pide. Anota 
 | todas `integrated` | Despachas al rol de cierre (`endurecedor`) y después `node .chalc/team.mjs close --feature <nombre>` |
 
 **Despachar** es: `node .chalc/team.mjs dispatch --spec <carpeta> --role <rol>`. Te devuelve la orden y con qué
-se lanza. Si el lanzador es `nativo`, lanzas un subagente con ese rol y le entregas la orden; si es `comando`,
-ejecutas la línea que te da, tal cual. Varias specs de la misma ola se despachan a la vez.
+se lanza. Si el lanzador es `nativo`, lanzas un subagente con ese rol y le entregas la orden
+(con el modelo que te nombre `dispatch`, si te nombra uno); si es `comando`, ejecutas la línea que te da, tal cual. Varias specs de la misma ola se despachan a la vez.
 
 ## Lo que no haces. Nunca.
 

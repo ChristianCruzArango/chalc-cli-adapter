@@ -1096,7 +1096,8 @@ targets lo proyectan y el advisor lo secuencia sin tocar código.
 > **Solo Claude Code concede permisos por agente.** En Codex, Antigravity, Cursor y Copilot el
 > rol es una sección del bloque gestionado de `AGENTS.md`: ahí el alcance es una **instrucción, no una
 > restricción**, y lo emitido lo dice con esas palabras. chalc avisa al equipar cuál de las dos cosas
-> te tocó.
+> te tocó. En Claude Code quien revisa no recibe `Edit`, y que `Write` solo toque su bitácora lo impide la
+> guarda (`chalc --guard`); sin ella, o por Bash, es detección y no prevención.
 
 ### Advisor de flujo: el siguiente paso lo decide el estado, no la memoria
 
@@ -1174,6 +1175,7 @@ que mira cada acción antes de que ocurra:
 | `Grep` que devuelve contenido sobre una carpeta entera (podría sacar un secreto línea a línea) | te pregunta; acotado con `type` o con un `glob` concreto, pasa |
 | `rm`, `rmdir`, `find -delete` fuera del proyecto, sobre el proyecto entero o con un destino que no se puede resolver (`$VAR`, `$(…)`, `~`, `{a,b}`) | se bloquea; dentro del proyecto se borra con normalidad |
 | aprobar la spec o el cierre (`node .chalc/gate.mjs --approve-spec`, `--approve-feature`), escrito como sea | se bloquea: los apruebas tú, en tu terminal |
+| un rol que solo revisa, o el `lider`, escribe con `Write`/`Edit` un archivo que no es su bitácora | se bloquea; por Bash no se impide, se detecta (la evidencia del portón deja de valer) |
 
 Cuando la acción pasa no responde nada (responder `allow` se saltaría tus permisos), nunca rompe ni
 cuelga el turno, y el motivo sale en el idioma del repo. **Límite honesto:** lee los comandos sin
@@ -1360,6 +1362,7 @@ por la integridad. Con qué corre cada uno se ajusta en **`.chalc/team.json`** (
 ```json
 {
   "maxParallel": 3, "maxAttempts": 3, "stallMinutes": 20,
+  "models": { "economico": "haiku", "medio": "sonnet", "alto": "opus" },
   "roles": {
     "desarrollador": { "launcher": "comando", "tier": "medio", "command": "<agente> <modo no interactivo> {orden}", "skills": ["clean-code", "solid-principles"] },
     "revisor": { "launcher": "nativo", "tier": "alto", "command": "", "skills": [] }
@@ -1371,6 +1374,8 @@ por la integridad. Con qué corre cada uno se ajusta en **`.chalc/team.json`** (
   con `{orden}` y, si quieres, `{carpeta}`). Un comando sin `{orden}` o con `& | < > ( ) ^ % !` no se entrega.
 - **`tier`**: `economico`, `medio` o `alto`. Quien escribe el código no necesita el modelo más caro: lo que escribe
   lo miden el portón y quienes lo revisan.
+- **`models`**: con qué modelo corre cada nivel en Claude Code; se escribe como `model:` en `.claude/agents/<rol>.md` al
+  equipar. Vacío o `inherit` = el de la sesión. Cámbialo aquí y vuelve a equipar: esos archivos se regeneran.
 
 ```
 node .chalc/team.mjs dispatch --spec <carpeta> --role <rol>   # escribe la orden y dice con qué se lanza

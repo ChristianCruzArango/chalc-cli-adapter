@@ -111,7 +111,7 @@ antes de cada acción, la guarda la mira y decide.
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Bash|Read|Grep|Glob|NotebookRead",
+        "matcher": "Bash|Read|Grep|Glob|NotebookRead|Write|Edit|MultiEdit|NotebookEdit",
         "hooks": [
           { "type": "command", "command": "node .chalc/gate/guard.mjs" }
         ]
@@ -129,6 +129,7 @@ antes de cada acción, la guarda la mira y decide.
 | Leer `.env`, `.envrc`, llaves SSH, `.npmrc`, `.pypirc`, `.netrc`, `*.pem`, `*.tfvars`, `kubeconfig`, `.docker/config.json`… cuando se NOMBRAN: `Read`, la ruta o el `glob` de `Grep`/`Glob`, o una palabra de un comando de shell | **Se bloquea.** Su contenido entraría al contexto del modelo. Las plantillas sin valores (`.env.example`, `.env.sample`, `.env.template`) sí se leen. |
 | `Grep` con `output_mode: content` sobre una carpeta (sin ruta, `.`, `src/`…) sin acotar con `glob` o `type` | **Te pregunta.** Podría volcar líneas de un `.env` que no nombra. |
 | `rm`, `rmdir` o `find … -delete` fuera del proyecto, sobre el proyecto entero, o con un destino que no se puede saber (`$VAR`, `$(…)`, `~`, `{a,b}`) | **Se bloquea.** Dentro del proyecto se borra con normalidad. |
+| Un rol que solo revisa (`analista`, `seguridad`, `revisor`, `endurecedor`) o el `lider` escribe con `Write`/`Edit` un archivo que no es el suyo (`.chalc/review.md`; el `lider`, ninguno) | **Se bloquea.** Lo que escriba por Bash (`sed -i`, `cat >`) no se impide: se detecta después, porque la evidencia del portón deja de valer. |
 
 El motivo de cada pregunta o bloqueo sale en el idioma del repo (`.chalc/gate.json`) y dice qué
 comando o archivo lo provocó. Si una acción bloqueada es la que querías, hazla tú.
@@ -166,7 +167,8 @@ dentro de una cadena (`npm test && git push`); el hook ve lo que un permiso por 
 (`git -C . push`, `/usr/bin/git push`, `bash -c "git push"`). Cuando le ordenas commitear o subir, aceptas
 el aviso y se hace; si no se lo ordenaste, lo rechazas.
 
-- Lo que ya tengas en el archivo se conserva; repetirlo no duplica nada. Si no es un JSON válido, chalc
+- Lo que ya tengas en el archivo se conserva; repetirlo no duplica nada y pone al día la guarda de una versión
+  anterior (la que no miraba lo que escriben los roles). Si no es un JSON válido, chalc
   no lo toca y te avisa.
 - Añade `.claude/settings.local.json` al `.gitignore`.
 - `chalc --no-guard` quita solo lo que chalc añadió; si no queda nada más, el archivo desaparece.

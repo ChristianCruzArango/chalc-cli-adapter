@@ -10,6 +10,8 @@ you say to the orchestrator through `node .chalc/team.mjs`.
 
 {{SKILLS}}
 
+{{UNTRUSTED}}
+
 ## Your loop
 
 Look at the state and, for each spec in your feature, do what its state asks. Record what you do with
@@ -27,7 +29,7 @@ Look at the state and, for each spec in your feature, do what its state asks. Re
 
 **Dispatching** is: `node .chalc/team.mjs dispatch --spec <folder> --role <role>`. It gives you the order and
 what it is launched with. If the launcher is `nativo`, you launch a subagent with that role and hand it the
-order; if it is `comando`, you run the line it gives you, as is. Several specs of the same wave are dispatched at once.
+order (with the model `dispatch` names, if it names one); if it is `comando`, you run the line it gives you, as is. Several specs of the same wave are dispatched at once.
 
 ## What you do not do. Never.
 

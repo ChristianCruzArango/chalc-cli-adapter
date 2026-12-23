@@ -17,6 +17,7 @@
 import { gitSubcommand, programOf, shellJoin, shellScript, simpleCommands } from './shellwords.mjs';
 import { isEnvTemplate, isSecretFile } from './secret-files.mjs';
 import { deleteRule } from './guard-delete.mjs';
+import { WRITE_TOOLS } from './guard-scope.mjs';
 import { RULES } from './rules.mjs';
 
 const ALLOW = Object.freeze({ decision: 'allow', rule: '', data: {} });
@@ -103,8 +104,8 @@ const READ_FIELDS = {
   Glob: ['path']
 };
 
-/** Las herramientas que la guarda mira: el `matcher` del hook documentado debe cubrir exactamente estas. */
-export const GUARDED_TOOLS = Object.freeze(['Bash', ...Object.keys(READ_FIELDS)]);
+/** Las herramientas que la guarda mira (las de escritura, en `guard-scope.mjs`): el `matcher` del hook documentado debe cubrir exactamente estas. */
+export const GUARDED_TOOLS = Object.freeze(['Bash', ...Object.keys(READ_FIELDS), ...WRITE_TOOLS]);
 
 function secretToolRule(event) {
   const input = event?.tool_input || {};

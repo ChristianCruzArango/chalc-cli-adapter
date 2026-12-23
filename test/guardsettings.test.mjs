@@ -10,7 +10,7 @@ import { readFile } from 'node:fs/promises';
 import { GUARD_ASK, GUARD_COMMAND, GUARD_MATCHER, withGuard, withoutGuard } from '../lib/guardsettings.mjs';
 import { GUARDED_TOOLS } from '../catalog/gate/lib/guard-rules.mjs';
 
-const GUARD_GROUP = { matcher: 'Bash|Read|Grep|Glob|NotebookRead', hooks: [{ type: 'command', command: 'node .chalc/gate/guard.mjs' }] };
+const GUARD_GROUP = { matcher: 'Bash|Read|Grep|Glob|NotebookRead|Write|Edit|MultiEdit|NotebookEdit', hooks: [{ type: 'command', command: 'node .chalc/gate/guard.mjs' }] };
 
 test('R1, R2: from an empty file the guard adds its hook and asks before commit and push', () => {
   assert.deepEqual(withGuard({}), {

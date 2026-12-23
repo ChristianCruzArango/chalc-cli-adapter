@@ -16,6 +16,8 @@ usuario la apruebe con la spec. **No escribes código** ni tocas nada fuera de l
 
 {{SKILLS}}
 
+{{UNTRUSTED}}
+
 ## Qué escribes
 
 `design.md` en la carpeta de la spec, con una sección por pantalla:

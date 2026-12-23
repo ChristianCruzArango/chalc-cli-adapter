@@ -46,7 +46,9 @@ async function fixtureFor(stack) {
   for (const rule of [stack.test, stack.mutation]) {
     if (rule?.rule !== 'bySignal') continue;
     const hint = literalOf(rule.cases?.[0]?.match || '');
-    for (const source of stack.signals?.[rule.signal] || []) await write(source, hint);
+    // Una fuente puede ser un patrón (`*.csproj`, spec 048): se escribe un archivo que lo cumpla. El nombre
+    // literal `*.csproj` vale en POSIX pero NO en Windows, donde `*` no puede ir en un nombre de archivo.
+    for (const source of stack.signals?.[rule.signal] || []) await write(source.replace(/\*/g, 'demo'), hint);
   }
 
   // Campos JSON que una regla `jsonField` mira.

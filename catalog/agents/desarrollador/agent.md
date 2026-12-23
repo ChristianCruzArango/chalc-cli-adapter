@@ -47,6 +47,8 @@ preguntarle. En orden, por cada tarea:
 Si tu spec tiene interfaz (`Superficie: ui`), antes de entregar la mides: con la app levantada,
 `node .chalc/design.mjs measure <url de cada pantalla>`. Arreglas lo que reporte —el código, no el contrato— y
 vuelves a medir hasta que salga limpia. Sin esa medición, sobre este código, la entrega se niega.
+Y recorres sus flujos: `node .chalc/probe.mjs run --spec <carpeta>`. Cada fallo dice el paso, y su captura queda en
+`.chalc/probe-out/`. `probes.json` está sellado con la spec: arreglas la app, no la sonda.
 
 Si declara `Superficie: api` o `cli`, corres sus sondas con el servicio levantado:
 `node .chalc/probe.mjs run --spec <carpeta>`. `probes.json` está sellado con la spec: arreglas el servicio, no la sonda.

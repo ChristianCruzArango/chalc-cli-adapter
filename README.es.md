@@ -39,7 +39,7 @@ Así, un proyecto Angular puede recibir sus skills de Angular, un NestJS sus reg
 | `node .chalc/live.mjs` | **Tablero en vivo** de un repo equipado: levanta en segundo plano una página local (solo lectura, `127.0.0.1`) con la tarea en curso, el portón (y por qué), cada rol, lo que falta, los tokens y el tiempo por tarea y la actividad de cada agente, e imprime su URL. Se apaga solo. No es un comando de chalc — corre en el repo | no |
 | `node .chalc/team.mjs` | **Estado de equipo** de un repo equipado: registra lo que hace cada rol y muestra en qué va cada spec (`status`, `report --feature`, `block --spec`). No es un comando de chalc — corre en el repo | no |
 | `node .chalc/design.mjs` | **Contrato de diseño** de un repo equipado: mide una interfaz en el navegador del sistema (`measure <url…>`), evalúa medidas contra el contrato (`check`) y deja la galería de capturas. No es un comando de chalc — corre en el repo | no |
-| `node .chalc/probe.mjs` | **Sondas de API y CLI** de una spec (`run --spec <carpeta>`): peticiones y comandos contra el servicio levantado, con lo que se espera. No es un comando de chalc — corre en el repo | no |
+| `node .chalc/probe.mjs` | **Sondas de API, CLI e interfaz** de una spec (`run --spec <carpeta>`): peticiones, comandos y flujos en el navegador contra lo que está levantado, con lo que se espera. No es un comando de chalc — corre en el repo | no |
 | `node .chalc/evals.mjs` | **Evals activos**: casos con trampa que se preparan y se puntúan sin juez (`list`, `prepare`, `score`, `compare`). No es un comando de chalc — corre en el repo | no |
 | `node .chalc/next.mjs` | **Advisor de flujo** de un repo equipado: dice cuál es la ÚNICA acción siguiente del ciclo de tarea, leyendo el estado real del repo. Solo lectura. No es un comando de chalc — corre en el repo, con o sin chalc | no |
 | `chalc doctor` | Valida el catálogo (rules, skills, MCP, métodos, targets) | no |
@@ -456,7 +456,7 @@ chalc/
 │   ├── live/                el tablero en vivo: página local con el estado y la actividad de cada agente
 │   ├── team/                el estado de equipo: registro de eventos, status.json e informe por feature
 │   ├── design/              el contrato de diseño: evaluador, sonda de navegador, medición y galería
-│   ├── probe/               las sondas de API y CLI de una spec
+│   ├── probe/               las sondas de API, CLI e interfaz de una spec
 │   ├── evals/               los evals activos: casos con trampa y sus comprobaciones
 │   ├── tools/               qué sabe chalc de cada stack: tests, mutación, reporte e instalación
 │   └── mail/                el buzón entre lados de un workspace
@@ -1547,6 +1547,30 @@ node .chalc/probe.mjs run --spec <carpeta>     # 0 cumplen · 1 alguna falla · 
 - Solo direcciones locales (salvo `--allow-remote`), cada sonda con plazo, y el resultado en `.chalc/probe-out/`.
 
 Límite honesto: las sondas prueban lo que dicen, no más; las escribe quien redacta la spec y las apruebas tú.
+
+### Sondas de interfaz: el flujo, recorrido en un navegador de verdad
+
+`design.mjs measure` mide cómo se ve una pantalla; no dice si funciona. Una spec con `Superficie: ui` lleva en el mismo
+`probes.json` sus flujos, y `probe.mjs run` los recorre con el navegador del sistema:
+
+```json
+{
+  "ui": [{ "name": "guardar cliente", "req": "R2", "url": "http://localhost:3000/clientes/nuevo",
+           "steps": [{ "fill": "#nombre", "value": "Ana" }, { "click": "text=Guardar" }, { "wait": "#aviso" }],
+           "expect": [{ "text": "#aviso", "contains": "Guardado" }, { "value": "#nombre", "equals": "" }] }]
+}
+```
+
+- **Pasos**: `goto`, `click`, `fill` (con `value`), `press` y `wait`. **Comprobaciones**: `text` (`contains` o `equals`),
+  `visible`, `hidden`, `url`, `value` y `count`. Son listas cerradas: una sonda no lleva código.
+- **Selectores**: CSS, o `text=Guardar` para el elemento con ese texto. El click es de ratón: un botón tapado o
+  deshabilitado falla, como le pasaría a una persona.
+- **Cada una dice qué requisito prueba** (`req`), y tiene que existir en `spec.md`.
+- **Capturas** de cada flujo en `.chalc/probe-out/`, también del que falla. Cada flujo empieza sin cookies ni sesión.
+- **Sin flujos limpios no hay entrega**, además de la medición. A una spec aprobada antes de que existieran no se le piden.
+
+Límite honesto: no maneja diálogos del navegador (`alert`, `confirm`), iframes, subida de archivos ni editores de texto
+enriquecido. Si la app redirige fuera de esta máquina, el flujo no escribe nada allí (`fill` falla), pero un click o una tecla no se frenan.
 
 ### Evals activos: casos con trampa, puntuados sin juez
 

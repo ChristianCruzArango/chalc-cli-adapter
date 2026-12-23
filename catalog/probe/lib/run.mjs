@@ -20,7 +20,7 @@ export function localUrl(url) {
   } catch { return false; }
 }
 
-const result = (probe, kind, mismatches) => ({ name: probe.name, kind, ok: mismatches.length === 0, mismatches });
+const result = (probe, kind, mismatches) => ({ name: probe.name, kind, ...(probe.req ? { req: probe.req } : {}), ok: mismatches.length === 0, mismatches });
 
 // El cuerpo tal como viaja: un objeto va como JSON, con su cabecera si no se declaró otra.
 function requestOf(probe, signal) {

@@ -12,7 +12,7 @@ import { git } from './git.mjs';
 import { appendEvent, readLedger, readStatus } from './ledger.mjs';
 import { inScope, normalPath } from './scope.mjs';
 import { specApproved, specScope } from './specstate.mjs';
-import { isUi, missingProbes, uiMeasured } from './uicheck.mjs';
+import { isUi, missingFlows, missingProbes, uiMeasured } from './uicheck.mjs';
 
 
 // Los archivos que la rama cambió desde la base con la que empezó la spec. Si la feature ya tiene rama de
@@ -42,6 +42,8 @@ async function whyNot(ctx, spec, found) {
   if (!gate) return { problem: 'gate-not-passed', data: spec };
   // Con interfaz, además, una medición limpia de este código (spec 040, R3).
   if (await isUi(ctx.cwd, spec) && !await uiMeasured(ctx.cwd, spec)) return { problem: 'ui-not-measured', data: spec };
+  // Y sus flujos probados en el navegador (spec 049, R3).
+  if (await missingFlows(ctx.cwd, spec)) return { problem: 'ui-not-probed', data: spec };
   // Con superficie api o cli, sus sondas sin fallos sobre este código (spec 041, R7).
   return await missingProbes(ctx.cwd, spec) ? { problem: 'surface-not-probed', data: spec } : { gate };
 }

@@ -24,7 +24,7 @@ test('R4: lo que no es un archivo de sondas se dice con su porqué, y no se ejec
     [json({ api: [{ name: 'a', url: 'http://localhost/x' }] }), 'no-expect:a'], [json({ api: [{ name: 'a', url: 'http://localhost/x', expect: {} }] }), 'no-expect:a'],
     [json({ cli: [{ name: 'c', expect: { exit: 0 } }] }), 'no-command:c'], [json({ cli: [{ name: 'c', command: 'x' }] }), 'no-expect:c'],
     [json({ api: [{ name: 'a', url: 'http://localhost/x', expect: { status: 200 } }, { name: 'a', url: 'http://localhost/y', expect: { status: 200 } }] }), 'duplicate:a'], [null, 'not-json']];
-  for (const [text, problem] of cases) assert.deepEqual(parseProbes(text), { api: [], cli: [], problem }, String(text));
+  for (const [text, problem] of cases) assert.deepEqual(parseProbes(text), { api: [], cli: [], ui: [], problem }, String(text));
 });
 
 test('R2: el estado, un subconjunto del JSON y el texto que debe contener', () => {

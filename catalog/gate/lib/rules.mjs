@@ -117,6 +117,9 @@ export const RULES = Object.freeze({
   // Una spec de API o de CLI necesita sus sondas, y que valgan (spec 041, R6).
   probesMissing: 'probes-missing',
   probesInvalid: 'probes-invalid',
+  // Una spec con interfaz necesita las sondas de su flujo, y que prueben requisitos que existen (spec 049, R1).
+  flowProbesMissing: 'flow-probes-missing',
+  probeUnknownRequirement: 'probe-unknown-requirement',
 
   // la guarda del asistente (spec 017). No son hallazgos de una revisión sino el motivo de una acción
   // que se pregunta o se bloquea ANTES de ocurrir; viven aquí para que su redacción tenga la misma

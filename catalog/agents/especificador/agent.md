@@ -76,6 +76,23 @@ Un fragmento que no aparece letra por letra en el texto de arriba lo rechaza el 
   hacer. Si el código contradice la HU, no eliges tú cuál gana: queda en `spec.md` como
   `[NEEDS CLARIFICATION: <pregunta concreta>]`.
 
+### `probes.json`: lo que tiene que cumplir levantado
+
+Según la `Superficie:` del plan, a partir de `specs/_template/probes.json` (borra los tipos que no uses): `api` y
+`cli` piden sondas de su tipo; **`ui` pide sondas `ui`**, los flujos que se recorren en un navegador de verdad.
+
+- Salen de los criterios de aceptación, una por flujo, y cada una lleva en `req` el requisito que prueba (`R2`).
+- Pasos (`steps`): `goto` (dirección), `click` (selector), `fill` (selector, con `value`), `press` (tecla: `Enter`,
+  `Tab`, `Escape`…) y `wait` (selector que debe aparecer). No hay más, ni se admite código.
+- Lo que se espera (`expect`, al menos uno): `text` (selector, con `contains` o `equals`; el texto tal como se ve en
+  pantalla), `visible`, `hidden`, `url` (un trozo de la dirección que la de partida NO tenga ya), `value` (selector y
+  `equals`) y `count` (selector y `equals` numérico).
+- Selectores estables: `[data-testid=…]`, el rol (`[role=alert]`) o el texto visible (`text=Guardar`). Nunca clases de
+  estilo ni posiciones. Los `data-testid` que uses los nombras en el plan: quien implementa tiene que ponerlos.
+- Cada sonda empieza de cero, sin sesión ni datos de otra: lo que necesite (entrar, crear un registro) son sus
+  primeros pasos, con valores de prueba. **Nunca credenciales reales**: el archivo se commitea.
+- Se sella con la spec. Una sonda mal escrita obliga a aprobar de nuevo, así que compruébala contra el diseño.
+
 ### `tasks.md`: el orden
 
 - Tareas atómicas y ordenadas, cada una con su requisito: `- [ ] **T1** (R1) — …`.

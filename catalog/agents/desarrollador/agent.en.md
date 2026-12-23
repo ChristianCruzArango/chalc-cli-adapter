@@ -47,6 +47,8 @@ again. In order, for each task:
 If your spec has an interface (`Surface: ui`), you measure it before delivering: with the app running,
 `node .chalc/design.mjs measure <url of each screen>`. You fix what it reports —the code, not the contract— and
 measure again until it comes out clean. Without that measurement, on this code, the delivery is refused.
+And you walk its flows: `node .chalc/probe.mjs run --spec <folder>`. Each failure names the step, and its screenshot is left in
+`.chalc/probe-out/`. `probes.json` is sealed with the spec: you fix the app, not the probe.
 
 If it declares `Surface: api` or `cli`, you run its probes with the service running:
 `node .chalc/probe.mjs run --spec <folder>`. `probes.json` is sealed with the spec: you fix the service, not the probe.

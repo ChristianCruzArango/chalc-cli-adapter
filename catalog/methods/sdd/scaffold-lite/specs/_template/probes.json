@@ -21,5 +21,27 @@
         "stdout": "<texto que debe aparecer>"
       }
     }
+  ],
+  "ui": [
+    {
+      "name": "<qué flujo comprueba>",
+      "req": "R1",
+      "url": "http://localhost:3000/<ruta>",
+      "steps": [
+        {
+          "fill": "[data-testid=<campo>]",
+          "value": "<valor de prueba>"
+        },
+        {
+          "click": "text=<texto del botón>"
+        }
+      ],
+      "expect": [
+        {
+          "text": "[data-testid=<aviso>]",
+          "contains": "<texto que debe verse>"
+        }
+      ]
+    }
   ]
 }

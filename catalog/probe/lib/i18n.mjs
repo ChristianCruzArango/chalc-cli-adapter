@@ -14,7 +14,9 @@ export const MESSAGES = {
     savedIn: (dir) => `Resultado en ${dir}/results.json.`,
     noProbes: (spec) => `No se pudo ejecutar: ${spec} no tiene probes.json.`,
     malformed: (spec, problem) => `No se pudo ejecutar: el probes.json de ${spec} no vale (${problem}).`,
-    notLocal: (url) => `No se pudo ejecutar: ${url} no es una dirección de esta máquina (localhost, 127.0.0.1, [::1]). Para sondearla igualmente, añade --allow-remote.`
+    notLocal: (url) => `No se pudo ejecutar: ${url} no es una dirección de esta máquina (localhost, 127.0.0.1, [::1]). Para sondearla igualmente, añade --allow-remote.`,
+    noBrowser: 'No se pudo ejecutar: hay sondas de interfaz y no se encontró Chrome, Edge ni Chromium. Instala uno, o indica su ruta en CHALC_BROWSER.',
+    browserFailed: (reason) => `No se pudo ejecutar: el navegador no arrancó (${reason}).`
   },
   en: {
     usage: 'Usage: node .chalc/probe.mjs run --spec <folder> [--allow-remote]',
@@ -24,7 +26,9 @@ export const MESSAGES = {
     savedIn: (dir) => `Result in ${dir}/results.json.`,
     noProbes: (spec) => `Could not run: ${spec} has no probes.json.`,
     malformed: (spec, problem) => `Could not run: the probes.json of ${spec} is not valid (${problem}).`,
-    notLocal: (url) => `Could not run: ${url} is not an address on this machine (localhost, 127.0.0.1, [::1]). To probe it anyway, add --allow-remote.`
+    notLocal: (url) => `Could not run: ${url} is not an address on this machine (localhost, 127.0.0.1, [::1]). To probe it anyway, add --allow-remote.`,
+    noBrowser: 'Could not run: there are interface probes and no Chrome, Edge or Chromium was found. Install one, or give its path in CHALC_BROWSER.',
+    browserFailed: (reason) => `Could not run: the browser did not start (${reason}).`
   }
 };
 

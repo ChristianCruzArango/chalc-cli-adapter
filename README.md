@@ -39,7 +39,7 @@ This way, an Angular project can receive its Angular skills, a NestJS one its ba
 | `node .chalc/live.mjs` | **Live board** of an equipped repo: starts a local page in the background (read-only, `127.0.0.1`) with the task in progress, the gate (and why), each role, what is missing, the tokens and time per task and each agent's activity, and prints its URL. It shuts itself down. Not a chalc command — it runs in the repo | no |
 | `node .chalc/team.mjs` | **Team state** of an equipped repo: records what each role does and shows where each spec stands (`status`, `report --feature`, `block --spec`). Not a chalc command — it runs in the repo | no |
 | `node .chalc/design.mjs` | **Design contract** of an equipped repo: measures an interface in the system browser (`measure <url…>`), evaluates measurements against the contract (`check`) and leaves the screenshot gallery. Not a chalc command — it runs in the repo | no |
-| `node .chalc/probe.mjs` | **API and CLI probes** of a spec (`run --spec <folder>`): requests and commands against the running service, with what is expected. Not a chalc command — it runs in the repo | no |
+| `node .chalc/probe.mjs` | **API, CLI and interface probes** of a spec (`run --spec <folder>`): requests, commands and browser flows against what is running, with what is expected. Not a chalc command — it runs in the repo | no |
 | `node .chalc/evals.mjs` | **Active evals**: trap cases that are prepared and scored without a judge (`list`, `prepare`, `score`, `compare`). Not a chalc command — it runs in the repo | no |
 | `node .chalc/next.mjs` | **Flow advisor** of an equipped repo: tells you the ONE next action of the task cycle, reading the repo's real state. Read-only. Not a chalc command — it runs in the repo, with or without chalc | no |
 | `chalc doctor` | Validates the catalog (rules, skills, MCP, methods, targets) | no |
@@ -455,7 +455,7 @@ chalc/
 │   ├── live/                the live board: local page with the state and each agent's activity
 │   ├── team/                the team state: event ledger, status.json and the report per feature
 │   ├── design/              the design contract: evaluator, browser probe, measurement and gallery
-│   ├── probe/               the API and CLI probes of a spec
+│   ├── probe/               the API, CLI and interface probes of a spec
 │   ├── evals/               the active evals: trap cases and their checks
 │   ├── tools/               what chalc knows per stack: tests, mutation, report and install
 │   └── mail/                the mailbox between the sides of a workspace
@@ -1549,6 +1549,30 @@ node .chalc/probe.mjs run --spec <folder>      # 0 all pass · 1 some fail · 2 
 - Local addresses only (unless `--allow-remote`), each probe with a deadline, and the result in `.chalc/probe-out/`.
 
 Honest limit: probes test what they say, no more; whoever drafts the spec writes them and you approve them.
+
+### Interface probes: the flow, walked in a real browser
+
+`design.mjs measure` measures what a screen looks like; it does not say whether it works. A spec with `Surface: ui`
+carries its flows in the same `probes.json`, and `probe.mjs run` walks them with the system browser:
+
+```json
+{
+  "ui": [{ "name": "guardar cliente", "req": "R2", "url": "http://localhost:3000/clientes/nuevo",
+           "steps": [{ "fill": "#nombre", "value": "Ana" }, { "click": "text=Guardar" }, { "wait": "#aviso" }],
+           "expect": [{ "text": "#aviso", "contains": "Guardado" }, { "value": "#nombre", "equals": "" }] }]
+}
+```
+
+- **Steps**: `goto`, `click`, `fill` (with `value`), `press` and `wait`. **Checks**: `text` (`contains` or `equals`),
+  `visible`, `hidden`, `url`, `value` and `count`. They are closed lists: a probe carries no code.
+- **Selectors**: CSS, or `text=Guardar` for the element with that text. The click is a mouse click: a covered or
+  disabled button fails, as it would for a person.
+- **Each one says which requirement it tests** (`req`), and it has to exist in `spec.md`.
+- **Screenshots** of each flow in `.chalc/probe-out/`, the failing one included. Each flow starts with no cookies or session.
+- **No clean flows, no delivery**, on top of the measurement. A spec approved before they existed is not asked for them.
+
+Honest limit: it does not handle browser dialogs (`alert`, `confirm`), iframes, file uploads or rich text editors. If
+the app redirects off this machine, the flow never types anything there (`fill` fails), but a click or a key press is not stopped.
 
 ### Active evals: trap cases, scored without a judge
 

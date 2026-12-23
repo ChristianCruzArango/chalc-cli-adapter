@@ -17,10 +17,10 @@ const ENTRYPOINTS = new Set(['bin/chalc.mjs', 'cli/index.mjs']);
 // mutar cada frase solo se mata copiándola en un test. La lógica de esos árboles SÍ se muta.
 const TEXT_TABLES = /^catalog\/(team|design|probe|evals)\/lib\/i18n(-[a-z]+)?\.mjs$/;
 
-// La sonda de diseño (spec 039) son funciones que se envían como TEXTO al navegador: instrumentadas llaman a
+// La sonda de diseño (spec 039) y lo que un flujo hace en la página (spec 049) son funciones que se envían como TEXTO al navegador: instrumentadas llaman a
 // ayudantes de Stryker que en la página no existen, y ni la corrida inicial pasa. La cubren sus tests con un DOM
-// simulado y la prueba opcional con navegador real.
-const RUNS_IN_PAGE = new Set(['catalog/design/lib/probe.mjs']);
+// simulado y, la de diseño, la prueba opcional con navegador real.
+const RUNS_IN_PAGE = new Set(['catalog/design/lib/probe.mjs', 'catalog/probe/lib/page.mjs']);
 
 /** ¿Es código que Stryker debe mutar? */
 export function isMutable(path) {

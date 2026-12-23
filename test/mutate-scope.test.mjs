@@ -63,8 +63,8 @@ test('las tablas de texto de team, design, probe y evals quedan fuera; el resto 
   for (const path of ['catalog/team/lib/i18n.mjs', 'catalog/team/lib/i18n-evals.mjs', 'catalog/design/lib/i18n.mjs', 'catalog/probe/lib/i18n.mjs', 'catalog/evals/lib/i18n.mjs', 'catalog\\team\\lib\\i18n.mjs']) {
     assert.equal(isMutable(path), false, path);
   }
-  assert.equal(isMutable('catalog/design/lib/probe.mjs'), false, 'corre en la página, no en Node');
-  for (const path of ['catalog/design/lib/measure.mjs', 'catalog/team/lib/reduce.mjs', 'catalog/team/team.mjs', 'catalog/design/lib/evaluate.mjs', 'catalog/gate/lib/i18n.mjs', 'catalog/next/lib/i18n.mjs', 'catalog/team/lib/i18nx.mjs', 'catalog/team/i18n.mjs']) {
+  for (const path of ['catalog/design/lib/probe.mjs', 'catalog/probe/lib/page.mjs']) assert.equal(isMutable(path), false, 'corre en la página, no en Node');
+  for (const path of ['catalog/design/lib/measure.mjs', 'catalog/team/lib/reduce.mjs', 'catalog/team/team.mjs', 'catalog/design/lib/evaluate.mjs', 'catalog/probe/lib/flowsteps.mjs', 'catalog/gate/lib/i18n.mjs', 'catalog/next/lib/i18n.mjs', 'catalog/team/lib/i18nx.mjs', 'catalog/team/i18n.mjs']) {
     assert.equal(isMutable(path), true, path);
   }
 });

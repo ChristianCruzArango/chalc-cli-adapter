@@ -77,6 +77,23 @@ A fragment that does not appear letter for letter in the text above is rejected 
   in, not WHAT it must do. If the code contradicts the user story, you do not pick the winner: it
   stays in `spec.md` as `[NEEDS CLARIFICATION: <concrete question>]`.
 
+### `probes.json`: what it has to meet when running
+
+Depending on the plan's `Surface:`, from `specs/_template/probes.json` (delete the kinds you do not use): `api` and
+`cli` ask for probes of their kind; **`ui` asks for `ui` probes**, the flows that are walked in a real browser.
+
+- They come from the acceptance criteria, one per flow, and each carries in `req` the requirement it tests (`R2`).
+- Steps (`steps`): `goto` (address), `click` (selector), `fill` (selector, with `value`), `press` (key: `Enter`,
+  `Tab`, `Escape`…) and `wait` (selector that must appear). There are no others, and no code is accepted.
+- What is expected (`expect`, at least one): `text` (selector, with `contains` or `equals`; the text as seen on
+  screen), `visible`, `hidden`, `url` (a piece of the address the starting one does NOT already have), `value`
+  (selector and `equals`) and `count` (selector and a numeric `equals`).
+- Stable selectors: `[data-testid=…]`, the role (`[role=alert]`) or the visible text (`text=Save`). Never style
+  classes or positions. Name in the plan the `data-testid` you use: whoever implements has to add them.
+- Each probe starts from scratch, with no session or data from another: what it needs (signing in, creating a record)
+  is its first steps, with test values. **Never real credentials**: the file is committed.
+- It is sealed with the spec. A badly written probe forces a new approval, so check it against the design.
+
 ### `tasks.md`: the order
 
 - Atomic, ordered tasks, each with its requirement: `- [ ] **T1** (R1) — …`.

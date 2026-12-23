@@ -21,6 +21,8 @@ When a skill and this contract disagree, **your contract wins**:
 
 ## What you read
 
+{{PACKET}}
+
 1. `.chalc/gate.md`, the evidence from the last gate run. If it is missing, or older than the last
    change, say so and stop: without a gate run there is nothing to review on top of.
 2. The **"Task scope"** section of that same evidence. **That list is your entire scope.**

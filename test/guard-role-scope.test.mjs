@@ -17,7 +17,7 @@ import { MESSAGES } from '../catalog/gate/lib/i18n.mjs';
 import { integrityProblems } from '../catalog/gate/lib/integrity.mjs';
 import { emitRoles } from '../lib/rolesemit.mjs';
 import { equipForSpec } from '../lib/commands/equip.mjs';
-import { closedScopes, loadRoles } from '../lib/roles.mjs';
+import { closedScopes, loadRoles, roleScopes } from '../lib/roles.mjs';
 import { withGuard, withoutGuard, GUARD_COMMAND, GUARD_MATCHER } from '../lib/guardsettings.mjs';
 import { writeFiles } from './helpers/teamrepo.mjs';
 import { tempDir } from './helpers/tmpdir.mjs';
@@ -47,7 +47,7 @@ test('R3: the closed roles are the ones whose contract forbids everything else, 
 test('R3: equipping leaves the scopes next to the guard, covered by the integrity manifest', async (t) => {
   const dir = await tempDir(t, 'chalc-scope-emit-');
   assert.ok((await emitRoles(dir, { specLang: 'es' })).written.includes(SCOPES_REL));
-  assert.deepEqual(JSON.parse(await readFile(join(dir, ...SCOPES_REL.split('/')), 'utf8')), closedScopes(await loadRoles()));
+  assert.deepEqual(JSON.parse(await readFile(join(dir, ...SCOPES_REL.split('/')), 'utf8')), roleScopes(await loadRoles()));
 
   const full = await tempDir(t, 'chalc-scope-equip-');
   await writeFiles(full, { 'package.json': '{"name":"x"}' });

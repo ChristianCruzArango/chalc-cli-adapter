@@ -137,5 +137,7 @@ export const RULES = Object.freeze({
   // Saltarse los hooks de git es decisión de una persona (spec 029, R6).
   guardNoVerify: 'git-no-verify',
   // Un rol que solo revisa escribe su bitácora y nada más.
-  guardRoleWrite: 'role-write-outside'
+  guardRoleWrite: 'role-write-outside',
+  // Un rol que sí escribe no toca lo que su contrato prohíbe: la evidencia la producen las herramientas (spec 049, R8).
+  guardRoleForbidden: 'role-write-forbidden'
 });

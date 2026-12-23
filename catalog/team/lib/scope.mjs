@@ -5,15 +5,16 @@
 // Este archivo lo emite chalc dentro de `.chalc/team/lib/`. No edites aquí: se regenera al equipar el repo.
 //
 // PURO. De aquí salen dos cosas: qué specs pueden trabajarse a la vez (las que no chocan) y si una entrega se
-// quedó en lo que su plan declaró.
+// quedó en lo que su plan declaró. Qué significa un patrón lo dice el portón (`pathglob.mjs`), igual para la guarda.
+
+import { normalPath } from '../../gate/lib/pathglob.mjs';
+
+export { inScope, normalPath } from '../../gate/lib/pathglob.mjs';
 
 // Una línea `Toca: …` o `Depende de: …`, con o sin viñeta y negrita. Tiene que EMPEZAR por la etiqueta.
 const LABEL = /^\s*(?:[-*]\s+)?\**\s*(toca|touches|depende de|depends on)\s*:\s*\**\s*(.*)$/i;
 const BULLET = /^\s*[-*]\s+(.*)$/;
 const NOTHING = new Set(['', '-', '—', 'ninguna', 'ninguno', 'nada', 'none', 'n/a']);
-
-/** Una ruta o patrón en su forma canónica: con `/`, sin `./` delante ni `/` detrás. */
-export const normalPath = (path) => String(path).trim().replace(/\\/g, '/').replace(/^(?:\.\/)+/, '').replace(/\/+$/, '');
 
 // El valor de un elemento: sin comillas invertidas y sin el comentario que lo siga. Un hueco de plantilla no cuenta.
 function itemOf(raw) {
@@ -60,16 +61,4 @@ export function fixedPrefix(pattern) {
 export function overlaps(a, b) {
   const [short, long] = [fixedPrefix(a), fixedPrefix(b)].sort((x, y) => x.length - y.length);
   return short.every((part, index) => part === long[index]);
-}
-
-// El patrón como expresión regular: `**` cruza carpetas, `*` no; todo lo demás es literal.
-function globRegex(pattern) {
-  const body = pattern.split('**').map((piece) => piece.split('*').map((text) => text.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('[^/]*')).join('.*');
-  return new RegExp(`^${body}$`);
-}
-
-/** ¿Cubre algún patrón de `patterns` a `file`? Un patrón sin comodín cubre esa ruta y lo que cuelga de ella. */
-export function inScope(file, patterns) {
-  const path = normalPath(file);
-  return patterns.map(normalPath).some((pattern) => (pattern.includes('*') ? globRegex(pattern).test(path) : path === pattern || path.startsWith(`${pattern}/`)));
 }

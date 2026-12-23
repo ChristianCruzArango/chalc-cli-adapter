@@ -24,7 +24,7 @@ function lessonLines(o, lessons) {
   return [`## ${o.lessons}`, ...lessons.map((l) => `- [${l.id}] ${l.title}${l.promoted ? ` (${o.teamRule})` : ''}`), `${o.lessonDetail}: \`node .chalc/memory.mjs get <id>\``, ''];
 }
 
-/** El texto de la orden. d: { lang, role, kind, spec, dir, launcher, tier, attempt, maxAttempts, head, rules, skills, finding, lessons }. */
+/** El texto de la orden. d: { lang, role, kind, spec, dir, launcher, tier, attempt, maxAttempts, head, packet, rules, skills, finding, lessons }. */
 export function orderText(d) {
   const o = textOf(d.lang).order;
   return [
@@ -34,6 +34,7 @@ export function orderText(d) {
     `- ${o.runsWith}: ${d.launcher} · ${d.tier}`,
     `- ${o.attempt}: ${d.attempt}/${d.maxAttempts}`,
     ...(d.kind === 'reviewer' ? [`- ${o.commit}: ${d.head}`] : []),
+    ...(d.kind === 'reviewer' && d.packet ? [`- ${o.packet}: \`${d.packet}\``] : []),
     ...(d.gallery ? [`- ${o.gallery}: ${d.gallery}`] : []), '',
     `## ${o.rules}`, ...list(d.rules, o.noRules), '',
     `## ${o.skills}`, ...list(d.skills, o.noSkills), '',

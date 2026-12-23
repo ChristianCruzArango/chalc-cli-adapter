@@ -13,7 +13,10 @@ import { git } from './git.mjs';
 import { inScope } from './scope.mjs';
 
 /** La evidencia que el portón y los roles dejan en el repo: toda spec puede tocarla. */
-export const EVIDENCE = Object.freeze(['.chalc/gate.md', '.chalc/gate.state.json', '.chalc/review.md', '.chalc/tdd.jsonl']);
+export const EVIDENCE = Object.freeze(['.chalc/gate.md', '.chalc/gate.state.json', '.chalc/review.md', '.chalc/tdd.jsonl', '.chalc/evidence/*.json']);
+
+// Un commit medido. Viene de un archivo del repo: lo que no lo parezca (una rama, una opción de git) no llega a git.
+const COMMIT = /^[0-9a-f]{7,64}$/i;
 
 const textOr = async (path) => { try { return await readFile(path, 'utf8'); } catch { return ''; } };
 
@@ -25,7 +28,7 @@ export async function hasOpenTasks(dir, spec) {
 
 /** ¿Lo único que cambió desde `head` (el commit que se midió) es evidencia y la propia spec (marcar tareas)? */
 export function onlyEvidenceSince(dir, spec, head) {
-  const diff = head ? git(dir, ['diff', '--name-only', head, 'HEAD']) : { ok: false, out: '' };
+  const diff = typeof head === 'string' && COMMIT.test(head) ? git(dir, ['diff', '--name-only', head, 'HEAD']) : { ok: false, out: '' };
   return diff.ok && diff.out.split(/\r?\n/).filter(Boolean).every((file) => inScope(file, [spec, ...EVIDENCE]));
 }
 

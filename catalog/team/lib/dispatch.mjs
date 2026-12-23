@@ -21,6 +21,7 @@ import { rolesOf } from './reviewers.mjs';
 import { projectRules } from './rules.mjs';
 import { normalPath } from './scope.mjs';
 import { specScope } from './specstate.mjs';
+import { packetRel } from './packet.mjs';
 import { galleryOf } from './uicheck.mjs';
 
 /** Dónde queda la orden de `role` sobre `spec`. */
@@ -83,6 +84,8 @@ async function orderData(ctx, facts) {
     lang: ctx.lang, role, spec, dir, head, launcher: launch.launcher, tier: launch.tier, skills: launch.skills,
     // Para la orden, quien revisa lo integrado informa igual que quien revisa una entrega: con su entrada en la bitácora.
     kind: kind === 'closer' ? 'reviewer' : kind, gallery: kind === 'other' ? '' : galleryOf(dir),
+    // Quien revisa una ENTREGA lee primero su paquete de evidencia (spec 049, R10); quien revisa lo integrado, el recorrido.
+    packet: kind === 'reviewer' ? packetRel(spec) : '',
     attempt: found.attempt, maxAttempts: found.maxAttempts, finding: kind === 'developer' ? found.lastFinding : '',
     rules: projectRules(dir, (await specScope(dir, spec)).touches), lessons: await lessonsOfSpec(dir, spec)
   };

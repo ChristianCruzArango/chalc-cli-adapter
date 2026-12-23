@@ -33,11 +33,12 @@ export function taskKeyOf(specDir, taskText) {
 
 const isRecord = (r) => Boolean(r) && typeof r === 'object' && typeof r.task === 'string' && (r.kind === 'red' || r.kind === 'skip');
 
-/** Los registros de `.chalc/tdd.jsonl`, en orden. Una línea rota se ignora; sin archivo, ninguno. */
+/** Los registros del texto de un `tdd.jsonl`, en orden. Una línea rota se ignora. */
+export const redsIn = (text) => text.split(/\r?\n/).map((line) => { try { return JSON.parse(line); } catch { return null; } }).filter(isRecord);
+
+/** Los registros de `.chalc/tdd.jsonl` de `root`; sin archivo, ninguno. */
 export async function readReds(root) {
-  let text;
-  try { text = await readFile(at(root, TDD_REL), 'utf8'); } catch { return []; }
-  return text.split(/\r?\n/).map((line) => { try { return JSON.parse(line); } catch { return null; } }).filter(isRecord);
+  try { return redsIn(await readFile(at(root, TDD_REL), 'utf8')); } catch { return []; }
 }
 
 /** El último registro de la tarea `key`, o null. */

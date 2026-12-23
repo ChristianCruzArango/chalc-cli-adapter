@@ -1182,6 +1182,7 @@ looks at every action before it happens:
 | `rm`, `rmdir`, `find -delete` outside the project, on the whole project, or on an unresolvable target (`$VAR`, `$(…)`, `~`, `{a,b}`) | blocked; deleting inside the project works as usual |
 | approving the spec or the close (`node .chalc/gate.mjs --approve-spec`, `--approve-feature`), however it is written | blocked: you approve them, in your terminal |
 | a role that only reviews, or the `lider`, writes with `Write`/`Edit` a file that is not its review log | blocked; through Bash it is not prevented, it is detected (the gate evidence stops counting) |
+| a role that does write, on what its contract forbids: the `desarrollador`, the evidence (`.chalc/evidence/`, `.chalc/gate.state.json`, `.chalc/tdd.jsonl`…) | blocked; it is a reinforcement of Claude Code with the guard on: with the other assistants, the protection is the packet's fingerprint and expiry |
 
 When the action passes it answers nothing (answering `allow` would bypass your permissions), it never
 breaks or hangs the turn, and the reason comes in the repo's language. **Honest limit:** it reads
@@ -1398,6 +1399,11 @@ node .chalc/team.mjs rework --spec <folder>                   # rework, relaunch
   the commands it reports with.
 - **A delivery requires evidence**: every task ticked and a full gate run that passed THAT
   code; a later code commit makes it stale.
+- **Each delivery leaves its evidence packet** in `.chalc/evidence/<folder>.json` of the worktree: commit, files, gate,
+  registered reds, probes, measurement and **which requirement nothing covers**. `deliver` builds it from what the tools
+  left, not the role; it goes stale if the code changes, and editing the packet or any of its sources shows, because its
+  fingerprint stays in the team log. It is the same with any assistant. What it does **not** guarantee: whoever controls
+  the terminal can fabricate a result before delivering.
 - **The verdict comes from the log**: each required review role (`flow.roles` in `.chalc/gate.json`) signs in
   `.chalc/review.md` of the worktree on the delivered commit. A role with findings rejects; approving takes
   all of them. A role's word without an entry does not count.

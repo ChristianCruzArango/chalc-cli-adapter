@@ -5,15 +5,22 @@
 //
 // Lo entregado se compara con lo que el plan declaró que la spec toca. Ampliar `Toca:` en el plan para colar un
 // archivo no sirve: el plan está sellado, y editarlo deja la spec sin aprobar.
+//
+// La entrega deja su paquete de evidencia (spec 049, R5): lo arma este comando, no el rol, y su huella queda en el
+// registro del equipo, que vive en el repo principal.
 
 import { option } from './cliargs.mjs';
 import { EVIDENCE, hasOpenTasks, passedGate } from './evidence.mjs';
 import { git } from './git.mjs';
 import { appendEvent, readLedger, readStatus } from './ledger.mjs';
+import { buildPacket, packetRel, writePacket } from './packet.mjs';
 import { inScope, normalPath } from './scope.mjs';
 import { specApproved, specScope } from './specstate.mjs';
 import { isUi, missingFlows, missingProbes, uiMeasured } from './uicheck.mjs';
 
+// Lo que hay sin commitear en todo el repo, salvo los paquetes de entregas anteriores: los escribe este comando, y en
+// un proyecto equipado antes de que se ignoraran harían imposible la segunda entrega.
+const pending = (cwd) => git(cwd, ['status', '--porcelain', '-uall', '--', ':/', ':(exclude,glob).chalc/evidence/*.json']).out;
 
 // Los archivos que la rama cambió desde la base con la que empezó la spec. Si la feature ya tiene rama de
 // integración, desde su punto común con ella (spec 035, R7): lo que la spec trajo de ahí no es cambio suyo.
@@ -25,11 +32,12 @@ async function changedSince(ctx, spec) {
   return diff.out.split(/\r?\n/).filter(Boolean);
 }
 
-// Por qué no se puede entregar: { problem, data, files }; si se puede, { gate } con la corrida que lo respalda.
+// Por qué no se puede entregar: { problem, data, files }; si se puede, { gate, delivered } con la corrida
+// que lo respalda y los archivos que entrega.
 async function whyNot(ctx, spec, found) {
   if (!found || found.state !== 'in_dev') return { problem: 'not-in-dev', data: spec };
   if (git(ctx.cwd, ['rev-parse', '--abbrev-ref', 'HEAD']).out !== found.branch) return { problem: 'wrong-worktree', data: found.branch };
-  if (git(ctx.cwd, ['status', '--porcelain']).out) return { problem: 'dirty-tree', data: spec };
+  if (pending(ctx.cwd)) return { problem: 'dirty-tree', data: spec };
   const files = await changedSince(ctx, spec);
   if (!files.length) return { problem: 'nothing-delivered', data: spec };
   if (!await specApproved(ctx.cwd, spec)) return { problem: 'not-approved', data: spec };
@@ -45,7 +53,7 @@ async function whyNot(ctx, spec, found) {
   // Y sus flujos probados en el navegador (spec 049, R3).
   if (await missingFlows(ctx.cwd, spec)) return { problem: 'ui-not-probed', data: spec };
   // Con superficie api o cli, sus sondas sin fallos sobre este código (spec 041, R7).
-  return await missingProbes(ctx.cwd, spec) ? { problem: 'surface-not-probed', data: spec } : { gate };
+  return await missingProbes(ctx.cwd, spec) ? { problem: 'surface-not-probed', data: spec } : { gate, delivered: files };
 }
 
 /** `team.mjs deliver --spec <carpeta>`, desde el worktree de la spec. Devuelve el código de salida. */
@@ -60,10 +68,13 @@ export async function deliverSpec(ctx) {
     for (const file of refused.files || []) ctx.write(`  - ${file}`);
     return 1;
   }
-  const head = git(ctx.cwd, ['rev-parse', 'HEAD']).out;
+  const packet = await buildPacket(ctx.cwd, spec, { files: refused.delivered, gate: refused.gate });
+  // Primero el paquete: una entrega registrada sin él no se podría revisar.
+  const file = await writePacket(ctx.cwd, packet);
+  if (!file) { ctx.write(ctx.t.problems['packet-not-written'](packetRel(spec))); return 1; }
   // El resultado del portón entra al registro desde su evidencia, no desde lo que diga quien entrega.
   await appendEvent(ctx.root, { type: 'gate', spec, ...refused.gate, stage: '' }, { now: ctx.now });
-  await appendEvent(ctx.root, { type: 'delivered', spec, head }, { now: ctx.now });
-  ctx.write(ctx.t.delivered(spec, head));
+  await appendEvent(ctx.root, { type: 'delivered', spec, head: packet.commit, packet: packet.digest }, { now: ctx.now });
+  ctx.write(ctx.t.delivered(spec, packet.commit, file));
   return 0;
 }

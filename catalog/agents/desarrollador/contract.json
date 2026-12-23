@@ -8,6 +8,6 @@
     "en": "Developer of ONE spec: does all its tasks in series inside that spec's worktree, tests first (registered red), minimal code and the gate per task, without leaving what the plan declares in Touches:. Delivers with team.mjs deliver. Does not talk to the user or call other roles."
   },
   "writes": ["**"],
-  "forbiddenWrites": [".chalc/gate/**", ".chalc/next/**", ".chalc/team/**", ".chalc/roles/**", ".chalc/hooks/**", ".chalc/seals/**", ".chalc/gate.json", ".chalc/team.json", ".chalc/integrity.json"],
+  "forbiddenWrites": [".chalc/gate/**", ".chalc/next/**", ".chalc/team/**", ".chalc/roles/**", ".chalc/hooks/**", ".chalc/seals/**", ".chalc/gate.json", ".chalc/team.json", ".chalc/integrity.json", ".chalc/evidence/**", ".chalc/probe-out/**", ".chalc/design-out/**", ".chalc/gate.state.json", ".chalc/gate.md", ".chalc/tdd.jsonl"],
   "tools": ["Read", "Grep", "Glob", "Bash", "Write", "Edit"]
 }

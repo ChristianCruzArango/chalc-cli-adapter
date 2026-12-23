@@ -1,4 +1,4 @@
-// guard-scope.mjs — el alcance de escritura de los roles que solo revisan. Responsabilidad ÚNICA: dado el evento
+// guard-scope.mjs — el alcance de escritura de cada rol. Responsabilidad ÚNICA: dado el evento
 // de una herramienta que escribe, decir si el rol que la usa puede tocar ese archivo. Razón de cambio: cómo se
 // compara una ruta con el contrato de un rol.
 //
@@ -6,19 +6,22 @@
 //
 // Claude Code manda `agent_type` (el nombre del subagente) en cada evento que ocurre dentro de uno: con eso se
 // sabe QUIÉN escribe. Qué puede escribir sale de `role-scopes.json`, que chalc genera desde los contratos al
-// equipar; ahí solo están los roles cerrados (todo prohibido salvo lo suyo). Sin ese archivo, o si no se
-// entiende, no hay veredicto: la guarda nunca rompe el turno.
+// equipar: un rol cerrado (todo prohibido salvo lo suyo) lleva la lista de lo que escribe; uno abierto, los patrones
+// que tiene prohibidos (spec 049, R8). Sin ese archivo, o si no se entiende, no hay veredicto: la guarda nunca rompe
+// el turno.
 //
 // Cubre las herramientas de escritura, no Bash: un `sed -i` o un `cat >` no pasan por aquí. Eso lo detecta después
-// la evidencia del portón, que deja de valer en cuanto cambia el código.
+// la evidencia del portón, que deja de valer en cuanto cambia el código. Por eso tampoco estorba a las herramientas
+// de chalc: el portón o las sondas, lanzados por Bash, siguen escribiendo la evidencia que un rol no puede editar.
 
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { isPlainObject } from './data.mjs';
+import { inScope } from './pathglob.mjs';
 import { RULES } from './rules.mjs';
 
-/** Dónde deja chalc el alcance de los roles cerrados: `{ rol: [ruta exacta, …] }`. */
+/** Dónde deja chalc el alcance: `{ rolCerrado: [ruta exacta, …], rolAbierto: { forbidden: [patrón, …] } }`. */
 export const SCOPES_REL = '.chalc/gate/role-scopes.json';
 
 // Qué campo de cada herramienta dice el archivo que escribe.
@@ -27,12 +30,24 @@ const WRITE_FIELDS = Object.freeze({ Write: 'file_path', Edit: 'file_path', Mult
 /** Las herramientas de escritura que mira esta regla: el `matcher` del hook tiene que cubrirlas. */
 export const WRITE_TOOLS = Object.freeze(Object.keys(WRITE_FIELDS));
 
-// Lo que `role` puede escribir, o null si no es un rol cerrado.
-async function allowedFor(root, role) {
+// El alcance de `role` tal como está en el archivo, o null si no aparece.
+async function scopeFor(root, role) {
   try {
     const scopes = JSON.parse(await readFile(join(root, ...SCOPES_REL.split('/')), 'utf8'));
-    return isPlainObject(scopes) && Object.hasOwn(scopes, role) && Array.isArray(scopes[role]) ? scopes[role] : null;
+    return isPlainObject(scopes) && Object.hasOwn(scopes, role) ? scopes[role] : null;
   } catch { return null; }
+}
+
+// ¿Prohíbe este alcance ABIERTO la ruta? Sin distinguir mayúsculas: en macOS y Windows es el mismo archivo.
+function forbids(scope, rel) {
+  const patterns = Array.isArray(scope?.forbidden) ? scope.forbidden.filter((pattern) => typeof pattern === 'string') : [];
+  return inScope(rel.toLowerCase(), patterns.map((pattern) => pattern.toLowerCase()));
+}
+
+// La regla que incumple escribir `rel` con ese alcance, o ''.
+function brokenRule(scope, rel) {
+  if (Array.isArray(scope)) return scope.includes(rel) ? '' : RULES.guardRoleWrite;
+  return forbids(scope, rel) ? RULES.guardRoleForbidden : '';
 }
 
 // ¿`dir` es un worktree de ESTE repo? Su `.git` es un archivo que apunta a `<repo>/.git/worktrees/<nombre>`.
@@ -55,15 +70,16 @@ function equippedRoot(file, root) {
   return root;
 }
 
-/** `deny` si un rol cerrado escribe fuera de lo suyo; null si la acción no es de esta regla o está permitida. */
+/** `deny` si un rol cerrado escribe fuera de lo suyo, o uno abierto en lo que tiene prohibido; null si la acción no es de esta regla o está permitida. */
 export async function scopeVerdict(event, { root }) {
   const role = event?.agent_type;
   const path = event?.tool_input?.[WRITE_FIELDS[event?.tool_name]];
   if (typeof role !== 'string' || typeof path !== 'string') return null;
-  const allowed = await allowedFor(root, role);
-  if (!allowed) return null;
+  const scope = await scopeFor(root, role);
+  if (!scope) return null;
   const top = resolve(root);
   const file = resolve(top, path);
   const rel = relative(equippedRoot(file, top), file).split(sep).join('/');
-  return allowed.includes(rel) ? null : { decision: 'deny', rule: RULES.guardRoleWrite, data: { role, path } };
+  const rule = brokenRule(scope, rel);
+  return rule ? { decision: 'deny', rule, data: { role, path } } : null;
 }

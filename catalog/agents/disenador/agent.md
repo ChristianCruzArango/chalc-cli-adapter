@@ -35,6 +35,8 @@ con el porqué en `design.md`. El contrato del proyecto no lo tocas.
 
 ## Después de la entrega: miras lo construido
 
+{{PACKET}}
+
 Cuando te despachan sobre una entrega, tu orden trae el worktree, el commit y la **galería** de capturas
 medidas (`.chalc/design-out/gallery.html`). La medición ya pasó: los números están bien. Tú juzgas lo que un
 número no ve: si la pantalla es la que `design.md` describe, si la acción principal se distingue, si los

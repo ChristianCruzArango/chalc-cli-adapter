@@ -12,6 +12,7 @@ import { capture } from '../../memory/lib/capture.mjs';
 import { allReviews } from '../../next/lib/review.mjs';
 import { option } from './cliargs.mjs';
 import { appendEvent, readLedger, readStatus } from './ledger.mjs';
+import { packetProblem } from './packet.mjs';
 import { reviewRoles } from './reviewers.mjs';
 import { normalPath } from './scope.mjs';
 import { isUi } from './uicheck.mjs';
@@ -32,13 +33,26 @@ export async function signedBy(worktree, roles, head) {
 function delivery(events, spec) {
   const own = events.filter((event) => event.spec === spec);
   const index = own.map((event) => event.type).lastIndexOf('delivered');
-  return { head: index < 0 ? '' : own[index].head, recorded: new Set(own.slice(index + 1).filter((e) => e.type === 'reviewed').map((e) => e.role)) };
+  return { head: index < 0 ? '' : own[index].head, packet: index < 0 ? '' : own[index].packet || '', recorded: new Set(own.slice(index + 1).filter((e) => e.type === 'reviewed').map((e) => e.role)) };
 }
 
 // Lo que quien revisó dejó como regla aprendida entra a la memoria de todos EN ESTE MOMENTO (spec 036, R3), no
 // cuando se cierre la tarea. Un problema con la memoria nunca cambia un veredicto.
 async function learn(worktree) {
   try { await capture(worktree); } catch { /* la memoria es una ayuda, no una puerta */ }
+}
+
+/** El rol con el que queda registrado un paquete de evidencia que no vale: no es de nadie que revise. */
+export const EVIDENCE_ROLE = 'evidencia';
+
+// La entrega se revisa sobre su paquete (spec 049, R11): si falta, venció o se tocó, no hay firma que valga y la
+// spec vuelve a su desarrollador. Una entrega anterior al paquete (sin huella en el registro) no se exige.
+async function packetRefusal(ctx, found, spec, { packet, recorded }) {
+  const problem = packet ? await packetProblem(found.worktree, spec, { delivered: packet }) : '';
+  if (!problem) return '';
+  const summary = ctx.t.packetProblems[problem];
+  if (!recorded.has(EVIDENCE_ROLE)) await appendEvent(ctx.root, { type: 'reviewed', spec, role: EVIDENCE_ROLE, ok: false, findings: 1, summary }, { now: ctx.now });
+  return ctx.t.packetRefused(spec, summary);
 }
 
 const summaryOf = (entry, t) => (entry.ok ? 'OK' : t.findingsIn(entry.findings));
@@ -52,7 +66,10 @@ export async function verdictOf(ctx) {
   // Con interfaz, el diseñador también firma la entrega (spec 040, R4).
   const roles = [...await reviewRoles(ctx.root), ...(await isUi(found.worktree, spec) ? ['disenador'] : [])];
   if (!roles.length) { ctx.write(ctx.t.problems['no-reviewers'](spec)); return 1; }
-  const { head, recorded } = delivery(await readLedger(ctx.root), spec);
+  const delivered = delivery(await readLedger(ctx.root), spec);
+  const refused = await packetRefusal(ctx, found, spec, delivered);
+  if (refused) { ctx.write(refused); return 1; }
+  const { head, recorded } = delivered;
   const signed = await signedBy(found.worktree, roles, head);
   const pending = roles.filter((role) => !signed.get(role));
   const rejected = roles.some((role) => signed.get(role) && !signed.get(role).ok);

@@ -1184,6 +1184,7 @@ que mira cada acción antes de que ocurra:
 | `rm`, `rmdir`, `find -delete` fuera del proyecto, sobre el proyecto entero o con un destino que no se puede resolver (`$VAR`, `$(…)`, `~`, `{a,b}`) | se bloquea; dentro del proyecto se borra con normalidad |
 | aprobar la spec o el cierre (`node .chalc/gate.mjs --approve-spec`, `--approve-feature`), escrito como sea | se bloquea: los apruebas tú, en tu terminal |
 | un rol que solo revisa, o el `lider`, escribe con `Write`/`Edit` un archivo que no es su bitácora | se bloquea; por Bash no se impide, se detecta (la evidencia del portón deja de valer) |
+| un rol que sí escribe, en lo que su contrato le prohíbe: el `desarrollador`, la evidencia (`.chalc/evidence/`, `.chalc/gate.state.json`, `.chalc/tdd.jsonl`…) | se bloquea; es un refuerzo de Claude Code con la guarda activa: en los demás asistentes la protección es la huella y la caducidad del paquete |
 
 Cuando la acción pasa no responde nada (responder `allow` se saltaría tus permisos), nunca rompe ni
 cuelga el turno, y el motivo sale en el idioma del repo. **Límite honesto:** lee los comandos sin
@@ -1397,6 +1398,11 @@ node .chalc/team.mjs rework --spec <carpeta>                  # rehacer, relanza
   los comandos con los que informa.
 - **La entrega exige evidencia**: todas las tareas marcadas y una corrida completa del portón que aprobó ESE
   código; un commit de código posterior la deja vieja.
+- **Cada entrega deja su paquete de evidencia** en `.chalc/evidence/<carpeta>.json` del worktree: commit, archivos, portón,
+  rojos registrados, sondas, medición y **qué requisito no cubre nada**. Lo arma `deliver` con lo que dejaron las
+  herramientas, no el rol; caduca si cambia el código, y editar el paquete o una de sus fuentes se nota, porque su
+  huella queda en el registro del equipo. Es igual con cualquier asistente. Lo que **no** garantiza: quien controla
+  la terminal puede fabricar un resultado antes de entregar.
 - **El veredicto sale de la bitácora**: cada rol de revisión exigido (`flow.roles` de `.chalc/gate.json`) firma en
   `.chalc/review.md` del worktree sobre el commit entregado. Un rol con hallazgos rechaza; para aprobar hacen
   falta todos. La palabra de un rol sin entrada no cuenta.

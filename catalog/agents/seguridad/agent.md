@@ -20,6 +20,8 @@ una skill y este contrato no coinciden, **tu contrato manda**:
 
 ## Qué lees
 
+{{PACKET}}
+
 1. `.chalc/gate.md`, la evidencia de la última corrida del portón. Si no existe, o es más vieja que el
    último cambio, dilo y para: sin portón no hay nada que revisar encima.
 2. La sección **«Alcance de la tarea»** de esa misma evidencia. **Esa lista es tu alcance completo.**

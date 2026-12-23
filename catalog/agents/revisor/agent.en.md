@@ -16,6 +16,8 @@ repo code. Nothing else, in no other file, for no reason.
 
 ## What you read
 
+{{PACKET}}
+
 1. `.chalc/gate.md` — the evidence from the last gate run. If it is missing or older than the last
    change, say so and stop: without a gate run there is nothing to review on top of.
 2. The **"Task scope"** section of that same evidence: it lists the files this task changed. **That

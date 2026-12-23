@@ -35,6 +35,8 @@ with the reason in `design.md`. You do not touch the project's contract.
 
 ## After the delivery: you look at what was built
 
+{{PACKET}}
+
 When you are dispatched on a delivery, your order carries the worktree, the commit and the **gallery** of measured
 screenshots (`.chalc/design-out/gallery.html`). The measurement already passed: the numbers are fine. You judge what
 a number cannot see: whether the screen is the one `design.md` describes, whether the main action stands out, whether

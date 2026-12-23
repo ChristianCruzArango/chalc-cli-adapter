@@ -1416,6 +1416,7 @@ en su worktree; **tu rama no se toca**.
 
 ```
 node .chalc/team.mjs integrate --feature <nombre>   # une lo revisado, de una en una, y mide cada unión
+node .chalc/team.mjs journey --feature <nombre>     # vuelve a correr las sondas de todas las specs, ya unidas
 node .chalc/team.mjs close --feature <nombre>       # dice si la feature está lista, y registra el cierre
 ```
 
@@ -1427,6 +1428,11 @@ node .chalc/team.mjs close --feature <nombre>       # dice si la feature está l
   último informe del portón. Un choque en cualquier otro archivo aborta la unión, **bloquea esa spec** con los
   archivos en conflicto y queda en «Espera al usuario».
 - **Las olas siguientes parten de lo integrado**, y la entrega mide el alcance de cada spec desde ahí.
+- **El recorrido**: con todo integrado, `journey` corre las sondas (`probes.json`) de **todas** las specs sobre el
+  worktree de integración, con la app levantada desde ahí. Lo lanza el líder, no quien escribió el código: es lo que
+  descubre dos specs que se estorban y un resultado fabricado en una de ellas. Sale con 0 limpio, 1 alguna falla,
+  2 no se pudo ejecutar, y deja el resultado en `.chalc/evidence/journey-<feature>.json`. Sin uno limpio del commit
+  integrado, `close` no te pide la fusión; si ninguna spec tiene sondas, no se exige.
 - **El cierre**: con todo integrado, el rol de cierre (`endurecedor`) revisa el worktree de integración y firma
   sobre su commit. Entonces `close` deja en «Espera al usuario» **`git merge chalc/int-<feature>`**. Esa fusión,
   hecha por ti en tu terminal, **es** la aprobación del cierre: cuando `close` la ve en tu rama, lo registra.

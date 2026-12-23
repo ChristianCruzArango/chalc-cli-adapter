@@ -1417,6 +1417,7 @@ Each spec passing on its own does not say they pass together. What was reviewed 
 
 ```
 node .chalc/team.mjs integrate --feature <name>     # joins what was reviewed, one at a time, and measures each merge
+node .chalc/team.mjs journey --feature <name>       # runs the probes of every spec again, now joined
 node .chalc/team.mjs close --feature <name>         # says whether the feature is ready, and records the close
 ```
 
@@ -1428,6 +1429,11 @@ node .chalc/team.mjs close --feature <name>         # says whether the feature i
   last gate report. A clash in any other file aborts the merge, **blocks that spec** with the
   conflicting files and shows under "Waiting for the user".
 - **Later waves start from what is integrated**, and the delivery measures each spec's scope from there.
+- **The journey**: with everything integrated, `journey` runs the probes (`probes.json`) of **every** spec on the
+  integration worktree, with the app running from there. The lead launches it, not whoever wrote the code: it is what
+  uncovers two specs that get in each other's way and a fabricated result in one of them. It exits with 0 clean, 1 some
+  fail, 2 could not run, and leaves the result in `.chalc/evidence/journey-<feature>.json`. Without a clean one on the
+  integrated commit, `close` does not ask you for the merge; if no spec has probes, it is not required.
 - **The close**: with everything integrated, the closing role (`endurecedor`) reviews the integration worktree and signs
   on its commit. Then `close` leaves **`git merge chalc/int-<feature>`** under "Waiting for the user". That merge,
   done by you in your terminal, **is** the approval of the close: when `close` sees it in your branch, it records it.

@@ -71,7 +71,7 @@ test('032 R3: el vocabulario de eventos, completo: cada tipo con sus campos obli
     feature_opened: ['feature', 'agent'], spec_added: ['feature', 'spec'], spec_approved: ['spec'], scheduled: ['spec', 'wave'],
     started: ['spec', 'worktree', 'branch', 'launcher', 'tier'], signal: ['spec'], dispatched: ['spec', 'role', 'launcher', 'tier'], gate: ['spec', 'verdict'],
     delivered: ['spec', 'head'], reviewed: ['spec', 'role', 'ok', 'findings', 'summary'], rework: ['spec'], relaunched: ['spec', 'tier'], escalated: ['spec', 'reason'],
-    blocked: ['spec', 'reason'], unblocked: ['spec'], integrated: ['spec', 'head'], lead: ['feature', 'action'], needs_human: ['feature', 'reason', 'command'], human_done: ['feature'], closed: ['feature']
+    blocked: ['spec', 'reason'], unblocked: ['spec'], integrated: ['spec', 'head'], journey: ['feature', 'commit', 'failures'], lead: ['feature', 'action'], needs_human: ['feature', 'reason', 'command'], human_done: ['feature'], closed: ['feature']
   });
   assert.ok(Object.isFrozen(VOCABULARY));
 });

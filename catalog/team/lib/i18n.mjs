@@ -6,10 +6,12 @@
 // Las claves de `status.json` y los nombres de los eventos NO pasan por aquí: son contrato de datos.
 
 import { EVALS } from './i18n-evals.mjs';
+import { JOURNEY } from './i18n-journey.mjs';
 
 export const TEXT = {
   es: {
     evals: EVALS.es,
+    journey: JOURNEY.es,
     title: 'Equipo',
     updated: 'actualizado',
     empty: 'Todavía no hay ninguna feature registrada.',
@@ -129,6 +131,7 @@ verdictUsage: 'Uso: node .chalc/team.mjs verdict --spec <carpeta>',
   },
   en: {
     evals: EVALS.en,
+    journey: JOURNEY.en,
     title: 'Team',
     updated: 'updated',
     empty: 'No feature has been registered yet.',

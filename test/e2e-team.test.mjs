@@ -1,4 +1,5 @@
 // Spec 043 (cierre), T1 y T2 — el carril entero en un proyecto equipado, con las herramientas EMITIDAS (R1–R3).
+// Incluye el recorrido de la feature integrada (spec 049, R14, R15): la spec trae una sonda de comando.
 // Cada pieza tiene sus tests contra el catálogo; aquí corre lo que de verdad ejecuta un proyecto: las copias de
 // `.chalc/`, que se importan entre sí. Las firmas de revisión las escribe la prueba: se comprueba el carril y sus
 // puertas, no a un modelo.
@@ -34,7 +35,7 @@ async function project(t) {
   // Las pruebas del proyecto, para la unión: un comando que existe en cualquier máquina.
   const gate = JSON.parse(await readFile(join(root, '.chalc', 'gate.json'), 'utf8'));
   await writeFile(join(root, '.chalc', 'gate.json'), JSON.stringify({ ...gate, test: { command: 'node --version' } }, null, 2));
-  await writeFiles(root, specFiles('001-checkout', { touches: ['src/checkout/**'] }));
+  await writeFiles(root, specFiles('001-checkout', { touches: ['src/checkout/**'], probes: { cli: [{ name: 'total', req: 'R1', command: 'node src/checkout/total.js', expect: { exit: 0 } }] } }));
   commit(root, 'proyecto equipado y spec aprobada');
   return { base, root };
 }
@@ -79,7 +80,11 @@ test('R1, R3: una spec recorre el carril entero con las herramientas emitidas', 
   assert.equal(git(root, 'rev-parse', 'HEAD').out, before);
 
   // Cierre: el rol de cierre firma sobre lo integrado, y la fusión queda esperando al usuario.
-  assert.equal(team('close', '--feature', 'pagos').code, 1, 'falta el rol de cierre');
+  const unwalked = team('close', '--feature', 'pagos');
+  assert.deepEqual([unwalked.code, unwalked.text.includes('node .chalc/team.mjs journey --feature pagos')], [1, true], 'falta el recorrido');
+  ok(team('journey', '--feature', 'pagos'));
+  assert.equal(JSON.parse(await readFile(join(int, '.chalc', 'evidence', 'journey-pagos.json'), 'utf8')).specs[0].status, 'clean');
+  assert.match(team('close', '--feature', 'pagos').text, /endurecedor/, 'falta el rol de cierre');
   ok(team('dispatch', '--spec', SPEC, '--role', 'endurecedor'));
   await sign(int, ['endurecedor'], git(int, 'rev-parse', 'HEAD').out);
   const asked = ok(team('close', '--feature', 'pagos'));

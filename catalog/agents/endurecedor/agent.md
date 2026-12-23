@@ -28,7 +28,11 @@ era del revisor y su momento ya pasó.
    tarea»** de `.chalc/gate.md`.
 2. `.chalc/review.md` — lo que el revisor ya señaló. No repitas sus hallazgos.
 3. `specs/NNN-*/spec.md` — los criterios de aceptación, para saber qué prometía cada requisito.
-4. Las skills activas de ESTE repo:
+4. Si trabajas en un worktree de integración (rama `chalc/int-…`) y alguna spec de la feature tiene `probes.json`:
+   `.chalc/evidence/journey-<feature>.json`, el recorrido de la feature entera, que lanzó el líder. **Es un hallazgo
+   (`FINDINGS`)** que falte, que tenga fallos o una spec en `cannot-run`, o que su `commit` no sea el que revisas.
+   Nombra la spec, la sonda y el requisito. No lo corres tú ni lo escribes.
+5. Las skills activas de ESTE repo:
 
 {{SKILLS}}
 

@@ -10,11 +10,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { launchBrowser } from '../design/lib/launch.mjs';
-import { runFlow } from './lib/flow.mjs';
-import { targetUrl } from './lib/flowsteps.mjs';
 import { textOf } from './lib/i18n.mjs';
-import { parseProbes } from './lib/probes.mjs';
-import { localUrl, runApi, runCli } from './lib/run.mjs';
+import { loadProbes, openBrowser, runProbes } from './lib/specrun.mjs';
 
 export const OUT_REL = '.chalc/probe-out';
 export const CANNOT_RUN = 2;
@@ -29,19 +26,6 @@ async function languageOf(root) {
 function headOf(root) {
   const run = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', windowsHide: true });
   return run.status === 0 ? run.stdout.trim() : '';
-}
-
-// Las direcciones que visitan las sondas: la de cada una y, en un flujo, la de cada `goto`.
-const urlsOf = ({ api, ui }) => [...api.map((probe) => probe.url), ...ui.flatMap(({ url, steps }) => [url, ...steps.filter((step) => step.goto !== undefined).map((step) => targetUrl(step.goto, url))])];
-
-// Las sondas de `spec` listas para correr: { probes } o { refusal } con el porqué.
-async function loaded(ctx, spec) {
-  let text;
-  try { text = await readFile(join(ctx.root, ...spec.split('/'), 'probes.json'), 'utf8'); } catch { return { refusal: ctx.t.noProbes(spec) }; }
-  const probes = parseProbes(text);
-  if (probes.problem) return { refusal: ctx.t.malformed(spec, probes.problem) };
-  const remote = ctx.args.includes('--allow-remote') ? null : urlsOf(probes).find((url) => !localUrl(url));
-  return remote ? { refusal: ctx.t.notLocal(remote) } : { probes };
 }
 
 /** El archivo de la captura de la sonda `index`: su posición y su nombre, solo con letras, números y guiones. */
@@ -77,35 +61,16 @@ async function save(ctx, spec, { plain, flows }) {
   return failures;
 }
 
-// Todas las sondas, en orden. `browser` es null cuando no hay ninguna de interfaz.
-async function runAll(ctx, probes, browser) {
-  const plain = [];
-  const flows = [];
-  for (const probe of probes.api) plain.push(await runApi(probe));
-  for (const probe of probes.cli) plain.push(await runCli(probe, { cwd: ctx.root }));
-  for (const probe of probes.ui) flows.push(await runFlow(browser.session, probe, { ...ctx.flowOptions, allowRemote: ctx.args.includes('--allow-remote') }));
-  return { plain, flows };
-}
-
-// El navegador para los flujos, una sola vez: { browser }, o { refusal } si la máquina no tiene o no arranca.
-async function opened(ctx, { ui }) {
-  if (!ui.length) return { browser: null };
-  try {
-    const browser = await ctx.launch();
-    return browser ? { browser } : { refusal: ctx.t.noBrowser };
-  } catch (error) { return { refusal: ctx.t.browserFailed(error.message) }; }
-}
-
 async function runCommand(ctx) {
   const spec = option(ctx.args, '--spec').replace(/\\/g, '/').replace(/\/+$/, '');
   if (!spec) { ctx.write(ctx.t.usage); return 1; }
-  const { probes, refusal } = await loaded(ctx, spec);
+  const { probes, refusal } = await loadProbes(ctx, spec);
   if (refusal) { ctx.write(refusal); return CANNOT_RUN; }
   // Antes de correr nada: sin navegador no se ejecuta media spec ni queda un resultado que parezca limpio.
-  const { browser, refusal: unopened } = await opened(ctx, probes);
+  const { browser, refusal: unopened } = probes.ui.length ? await openBrowser(ctx) : { browser: null };
   if (unopened) { ctx.write(unopened); return CANNOT_RUN; }
   let ran;
-  try { ran = await runAll(ctx, probes, browser); } finally { await browser?.close(); }
+  try { ran = await runProbes(ctx, probes, browser); } finally { await browser?.close(); }
   const results = [...ran.plain, ...ran.flows];
   const failures = await save(ctx, spec, ran);
   for (const r of results.filter((x) => !x.ok)) for (const m of r.mismatches) ctx.write(ctx.t.mismatch(r.name, m));
@@ -119,7 +84,7 @@ export async function main({ argv = process.argv, cwd = process.cwd(), write = (
   const [command, ...args] = argv.slice(2);
   const t = textOf(await languageOf(cwd));
   if (command !== 'run') { write(t.usage); return 1; }
-  return runCommand({ root: cwd, t, args, write, launch, flowOptions });
+  return runCommand({ root: cwd, t, args, write, launch, flowOptions, allowRemote: args.includes('--allow-remote') });
 }
 
 // Solo corre cuando se invoca el archivo, no al importarlo desde los tests de chalc.

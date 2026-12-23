@@ -30,7 +30,11 @@ If your finding can be summarised as "this is badly named" or "this layer is unn
    section of `.chalc/gate.md`.
 2. `.chalc/review.md` — what the reviewer already flagged. Do not repeat their findings.
 3. `specs/NNN-*/spec.md` — the acceptance criteria, to know what each requirement promised.
-4. This repo's active skills:
+4. If you work in an integration worktree (branch `chalc/int-…`) and some spec of the feature has a `probes.json`:
+   `.chalc/evidence/journey-<feature>.json`, the journey of the whole feature, run by the lead. **It is a finding
+   (`FINDINGS`)** if it is missing, if it has failures or a spec in `cannot-run`, or if its `commit` is not the one you
+   review. Name the spec, the probe and the requirement. You neither run it nor write it.
+5. This repo's active skills:
 
 {{SKILLS}}
 

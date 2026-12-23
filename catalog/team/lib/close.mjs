@@ -1,4 +1,4 @@
-// close.mjs — cerrar una feature (spec 035, R9, R10). Responsabilidad ÚNICA: comprobar que todo está integrado
+// close.mjs — cerrar una feature (spec 035, R9, R10; spec 049, R15). Responsabilidad ÚNICA: comprobar que todo está integrado
 // y revisado, pedirle al usuario la fusión y registrar el cierre cuando la hizo. Razón de cambio: qué es cerrar.
 //
 // Este archivo lo emite chalc dentro de `.chalc/team/lib/`. No edites aquí: se regenera al equipar el repo.
@@ -9,6 +9,7 @@
 import { option } from './cliargs.mjs';
 import { git } from './git.mjs';
 import { intBranch, intDir } from './integration.mjs';
+import { journeyProblems } from './journeycheck.mjs';
 import { appendEvent, readStatus } from './ledger.mjs';
 import { rolesOf } from './reviewers.mjs';
 import { signedBy } from './verdict.mjs';
@@ -46,6 +47,9 @@ export async function closeFeature(ctx) {
   const open = feature.specs.find((s) => s.state !== 'integrated');
   if (open || !feature.specs.length) { ctx.write(ctx.t.problems['not-integrated'](open?.spec || name)); return 1; }
   if (merged(ctx.root, name)) return recordClosed(ctx, feature);
+  // Antes que la firma: el rol de cierre lee el recorrido.
+  const unwalked = await journeyProblems(ctx, feature);
+  if (unwalked.length) { unwalked.forEach((line) => ctx.write(line)); return 1; }
   const review = await closingReview(ctx, name);
   if (review.pending.length) { ctx.write(ctx.t.verdictPending(review.pending)); return 1; }
   if (review.findings.length) { review.findings.forEach((line) => ctx.write(line)); return 1; }

@@ -16,6 +16,7 @@ import { dispatchRole } from './lib/dispatch.mjs';
 import { evalsCommand } from './lib/evalscmd.mjs';
 import { textOf } from './lib/i18n.mjs';
 import { integrateFeature } from './lib/integrate.mjs';
+import { journeyFeature } from './lib/journey.mjs';
 import { appendEvent, readLedger, refreshStatus, teamOptions } from './lib/ledger.mjs';
 import { openFeature } from './lib/open.mjs';
 import { renderStatus } from './lib/render.mjs';
@@ -67,19 +68,23 @@ const COMMANDS = {
   verdict: verdictOf,
   rework: reworkSpec,
   integrate: integrateFeature,
+  journey: journeyFeature,
   close: closeFeature,
   evals: evalsCommand,
   event: async (ctx) => record(ctx, { ...parsePairs(ctx.args.slice(1)), type: ctx.args[0] })
 };
 
-/** Entrada de línea de comandos. Devuelve el código de salida. `write`, `cwd` y `now` se inyectan en los tests. */
-export async function main({ argv = process.argv, cwd = process.cwd(), write = (text) => process.stdout.write(`${text}\n`), now = () => new Date() } = {}) {
+/**
+ * Entrada de línea de comandos. Devuelve el código de salida. `write`, `cwd`, `now` y `probes` ({ launch, flowOptions },
+ * con qué se corren las sondas del recorrido) se inyectan en los tests.
+ */
+export async function main({ argv = process.argv, cwd = process.cwd(), write = (text) => process.stdout.write(`${text}\n`), now = () => new Date(), probes = {} } = {}) {
   const [command, ...args] = argv.slice(2);
   const root = mainRoot(cwd, args);
   const lang = await languageOf(root);
   const t = textOf(lang);
   if (!COMMANDS[command]) { write(t.usage); return 1; }
-  return COMMANDS[command]({ root, cwd, lang, t, args, write, now });
+  return COMMANDS[command]({ root, cwd, lang, t, args, write, now, probes });
 }
 
 // Solo corre cuando se invoca el archivo, no al importarlo desde los tests de chalc.

@@ -28,6 +28,9 @@ export const EVENTS = Object.freeze({
   blocked: ['spec', 'reason'],
   unblocked: ['spec'],
   integrated: ['spec', 'head'],
+  // El recorrido de la feature integrada (spec 049): qué commit se recorrió y cuántas sondas fallaron. Es historia:
+  // el cierre no se fía de este evento, lee el resultado del recorrido.
+  journey: ['feature', 'commit', 'failures'],
   lead: ['feature', 'action'],
   needs_human: ['feature', 'reason', 'command'],
   human_done: ['feature'],

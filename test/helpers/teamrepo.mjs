@@ -15,12 +15,12 @@ export async function writeFiles(root, files) {
   }
 }
 
-/** Los archivos de una spec en `specs/<name>` cuyo plan declara `touches` y `dependsOn`. `sealed: false` la deja sin aprobar. */
-export function specFiles(name, { touches = [], dependsOn = [], sealed = true, surface = '' } = {}) {
+/** Los archivos de una spec en `specs/<name>` cuyo plan declara `touches` y `dependsOn`. `sealed: false` la deja sin aprobar; `probes`, sus sondas. */
+export function specFiles(name, { touches = [], dependsOn = [], sealed = true, surface = '', probes = null } = {}) {
   const plan = ['# Plan', '', 'Cubre R1.', '', ...(surface ? [`Superficie: ${surface}`] : []), ...(touches.length ? [`Toca: ${touches.join(', ')}`] : []), ...(dependsOn.length ? [`Depende de: ${dependsOn.join(', ')}`] : []), ''].join('\n');
   // Una spec con interfaz trae su design.md, sellado con ella (spec 038).
   const design = surface === 'ui' ? { 'design.md': '# Diseño\n\n## Pantalla: pago\n- Primario: «Pagar»\n' } : {};
-  return coherentSpec(`specs/${name}`, { sealed, red: false, texts: { ...coherentTexts(), 'plan.md': plan, ...design } });
+  return coherentSpec(`specs/${name}`, { sealed, red: false, texts: { ...coherentTexts(), 'plan.md': plan, ...design, ...(probes ? { 'probes.json': JSON.stringify(probes) } : {}) } });
 }
 
 /** Corre `team.mjs` en `cwd` con `args`. Devuelve { code, text }. */

@@ -12,9 +12,14 @@ import { installStep, mutationPlan } from '../lib/mutationsetup.mjs';
 import { mutationWanted, runMutationStep } from '../lib/commands/mutationstep.mjs';
 import { parseArgs } from '../lib/args.mjs';
 import { DICT } from '../lib/i18n.mjs';
+import { pickToolVersion } from '../lib/toolversion.mjs';
 
 const JEST = { name: 'x', scripts: { test: 'jest' }, devDependencies: { jest: '^29.0.0' } };
-const INSTALL = 'npm i -D @stryker-mutator/core @stryker-mutator/jest-runner';
+// La versión de Stryker depende del Node en uso (spec 047): CI corre con Node 20, 22 y 24, así que se calcula
+// con la misma regla que el código en vez de fijar un literal que solo valdría en una de ellas.
+const JS_TOOLS = JSON.parse(await readFile(new URL('../catalog/tools/js.json', import.meta.url), 'utf8'));
+const V = pickToolVersion(JS_TOOLS.mutation.versions, process.version);
+const INSTALL = `npm i -D -E @stryker-mutator/core@${V} @stryker-mutator/jest-runner@${V}`;
 
 async function project(t, { pkg = JEST, installed = false, config, lock } = {}) {
   const dir = await tempDir(t, 'chalc-027-mut-');
@@ -51,7 +56,7 @@ test('R5: sin herramienta de mutación con instalación no hay plan', async (t) 
 });
 
 test('R5: el comando de instalación se parte en programa y argumentos, para correr en el proyecto', () => {
-  assert.deepEqual(installStep(`  ${INSTALL}  `), { label: INSTALL, command: 'npm', args: ['i', '-D', '@stryker-mutator/core', '@stryker-mutator/jest-runner'], cwd: 'project' });
+  assert.deepEqual(installStep(`  ${INSTALL}  `), { label: INSTALL, command: 'npm', args: ['i', '-D', '-E', `@stryker-mutator/core@${V}`, `@stryker-mutator/jest-runner@${V}`], cwd: 'project' });
 });
 
 test('R5: aceptado, ejecuta la instalación del stack y lo cuenta', async (t) => {

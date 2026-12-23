@@ -51,7 +51,7 @@ Two Angular apps can use Karma, Jest or Vitest; do not guess. Always, in this or
 
 | Language | Install once, project-local (if missing) | Run | Native report the gate parses |
 |---|---|---|---|
-| JS / TS | `npm i -D @stryker-mutator/core @stryker-mutator/{runner}` | `npx --no-install stryker run` | `reports/mutation/mutation.json` |
+| JS / TS | `npm i -D -E @stryker-mutator/core@10.1.1 @stryker-mutator/{runner}@10.1.1` | `npx --no-install stryker run` | `reports/mutation/mutation.json` |
 | .NET / C# | `dotnet new tool-manifest && dotnet tool install dotnet-stryker` | `dotnet stryker` | `StrykerOutput/**/reports/mutation-report.json` |
 | Dart / Flutter | — | — | **no parser yet** |
 | Python | `uv add --dev 'mutmut>=3.2'` | `mutmut run; mutmut export-cicd-stats` | `mutants/mutmut-cicd-stats.json` |

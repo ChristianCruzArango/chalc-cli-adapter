@@ -116,6 +116,18 @@
   },
   "mutation": {
     "rule": "byLookup",
+    "versions": [
+      {
+        "tag": "10.1.1",
+        "node": 22,
+        "published": "2026-10-23"
+      },
+      {
+        "tag": "9.6.1",
+        "node": 20,
+        "published": "2026-04-10"
+      }
+    ],
     "base": {
       "tool": "stryker",
       "command": "npx --no-install stryker run",
@@ -186,12 +198,12 @@
         "@stryker-mutator/core"
       ],
       "template": {
-        "install": "npm i -D @stryker-mutator/core",
+        "install": "npm i -D -E @stryker-mutator/core@{version}",
         "config": "{\n  \"testRunner\": \"{id}\",\n  \"reporters\": [\n    \"html\",\n    \"json\",\n    \"progress\"\n  ],\n  \"jsonReporter\": {\n    \"fileName\": \"reports/mutation/mutation.json\"\n  }\n}"
       }
     },
     "template": {
-      "install": "npm i -D @stryker-mutator/core @stryker-mutator/{runner}",
+      "install": "npm i -D -E @stryker-mutator/core@{version} @stryker-mutator/{runner}@{version}",
       "config": "{\n  \"testRunner\": \"{id}\",\n  \"reporters\": [\n    \"html\",\n    \"json\",\n    \"progress\"\n  ],\n  \"jsonReporter\": {\n    \"fileName\": \"reports/mutation/mutation.json\"\n  }\n}"
     }
   }

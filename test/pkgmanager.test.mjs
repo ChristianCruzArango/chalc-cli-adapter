@@ -83,7 +83,7 @@ test('R2: gate.json de un proyecto pnpm lleva pnpm en tests, build e instalació
   const config = await detectGateConfig(await project(t, { lock: 'pnpm-lock.yaml' }));
   assert.equal(config.test.command, 'pnpm test');
   assert.equal(config.build.command, 'pnpm run build');
-  assert.match(config.mutation.install, /^pnpm add -D @stryker-mutator\/core /);
+  assert.match(config.mutation.install, /^pnpm add -D -E @stryker-mutator\/core@\d+\.\d+\.\d+ /);
   assert.equal(config.mutation.command, 'npx --no-install stryker run');
 });
 

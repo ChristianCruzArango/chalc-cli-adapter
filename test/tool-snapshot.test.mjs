@@ -14,10 +14,16 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { detectGateConfig } from '../lib/gatedetect.mjs';
+import { pickToolVersion } from '../lib/toolversion.mjs';
+
+// La versión de Stryker depende del Node en uso (spec 047): CI corre con Node 20, 22 y 24, así que se calcula
+// con la misma regla que el código en vez de fijar un literal que solo valdría en una de ellas.
+const JS_TOOLS = JSON.parse(await readFile(new URL('../catalog/tools/js.json', import.meta.url), 'utf8'));
+const V = pickToolVersion(JS_TOOLS.mutation.versions, process.version);
 
 async function project(files) {
   const dir = await mkdtemp(join(tmpdir(), 'chalc-tools-snap-'));
@@ -54,7 +60,7 @@ test('R11 — js + jest', async () => {
       command: 'npx --no-install stryker run',
       report: 'reports/mutation/mutation.json',
       format: 'elements',
-      install: 'npm i -D @stryker-mutator/core @stryker-mutator/jest-runner',
+      install: `npm i -D -E @stryker-mutator/core@${V} @stryker-mutator/jest-runner@${V}`,
       probe: 'node_modules/.bin/stryker',
       scopeFlag: '--mutate',
       scopeSpan: 'colon',
@@ -71,7 +77,7 @@ test('R11 — js + karma detectado por su archivo de configuración', async () =
     'karma.conf.js': 'module.exports = function () {};\n'
   });
 
-  assert.equal(cfg.mutation.install, 'npm i -D @stryker-mutator/core @stryker-mutator/karma-runner');
+  assert.equal(cfg.mutation.install, `npm i -D -E @stryker-mutator/core@${V} @stryker-mutator/karma-runner@${V}`);
   assert.equal(cfg.test, 'npm test');
 });
 
@@ -80,7 +86,7 @@ test('R11 — js + vitest', async () => {
     'package.json': { name: 'a', devDependencies: { vitest: '^1.0.0' }, scripts: { test: 'vitest run' } }
   });
 
-  assert.equal(cfg.mutation.install, 'npm i -D @stryker-mutator/core @stryker-mutator/vitest-runner');
+  assert.equal(cfg.mutation.install, `npm i -D -E @stryker-mutator/core@${V} @stryker-mutator/vitest-runner@${V}`);
 });
 
 test('R11 — js + mocha', async () => {
@@ -88,7 +94,7 @@ test('R11 — js + mocha', async () => {
     'package.json': { name: 'a', devDependencies: { mocha: '^10.0.0' }, scripts: { test: 'mocha' } }
   });
 
-  assert.equal(cfg.mutation.install, 'npm i -D @stryker-mutator/core @stryker-mutator/mocha-runner');
+  assert.equal(cfg.mutation.install, `npm i -D -E @stryker-mutator/core@${V} @stryker-mutator/mocha-runner@${V}`);
 });
 
 test('R11 — js + jasmine', async () => {
@@ -96,7 +102,7 @@ test('R11 — js + jasmine', async () => {
     'package.json': { name: 'a', devDependencies: { jasmine: '^5.0.0' }, scripts: { test: 'jasmine' } }
   });
 
-  assert.equal(cfg.mutation.install, 'npm i -D @stryker-mutator/core @stryker-mutator/jasmine-runner');
+  assert.equal(cfg.mutation.install, `npm i -D -E @stryker-mutator/core@${V} @stryker-mutator/jasmine-runner@${V}`);
 });
 
 test('R11 — js sin framework: sin runner no hay mutación', async () => {

@@ -188,6 +188,8 @@ test('R5 — renderizarla no deja ningún marcador sin sustituir', async () => {
 // inservible ahí.
 //
 // El riesgo evidente de tener el generado commiteado es que se quede viejo. Este test lo impide.
+const NEWEST_NODE = 'v999.0.0';
+
 test('R5 — SKILL.md es exactamente lo que produce su plantilla, sin stack', async () => {
   const dir = join(ROOT, 'catalog', 'skills', 'mutation-testing');
   const template = await readFile(join(dir, 'SKILL.template.md'), 'utf8');
@@ -201,7 +203,9 @@ test('R5 — SKILL.md es exactamente lo que produce su plantilla, sin stack', as
 
   assert.equal(
     sameText(committed),
-    sameText(renderMutationSkill(template, { stacks, stack: null, tools: null })),
+    // El archivo commiteado no puede depender del Node de quien corre el test (spec 047): se renderiza con
+    // un Node que cumple cualquier mínimo, o sea con la versión más nueva de cada herramienta.
+    sameText(renderMutationSkill(template, { stacks, stack: null, tools: null, nodeVer: NEWEST_NODE })),
     'SKILL.md quedó desactualizado respecto a SKILL.template.md o a la tabla de herramientas'
   );
 });

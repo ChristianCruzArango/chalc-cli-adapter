@@ -1993,7 +1993,7 @@ right tool per stack (**project-local** install, never global):
 | Stack | Tool | Install (project-local) |
 |---|---|---|
 | JS/TS (Angular, Nest, Node) | Stryker | `npm i -D -E @stryker-mutator/core@<version>` + the runner at the same version (jest/karma/…) |
-| .NET / C# | Stryker.NET | `dotnet new tool-manifest` → `dotnet tool install dotnet-stryker` |
+| .NET / C# | Stryker.NET | `dotnet tool install dotnet-stryker --version <version> --create-manifest-if-needed` |
 | Python | mutmut | `uv add --dev mutmut` |
 | Java · Go · Rust · PHP | PIT · Gremlins · cargo-mutants · Infection | (ver el skill) |
 
@@ -2024,6 +2024,7 @@ tool is missing the gate prints the exact command and stops.
 - External processes (`git clone`, `npx skills`, scaffolders, the app under QA) receive a filtered environment: no API keys, tokens or `CHALC_*` secrets (only what you list in `CHALC_PASS_ENV`). `chalc init` runs scaffolders at an **exact pinned version** and shows it.
 - A project created by `chalc init` always ignores `.env` and `.env.*` (value-less templates such as `.env.example` stay versioned): if the scaffolder already wrote a `.gitignore`, chalc appends only the missing lines at the end and touches nothing else.
 - The mutation tool for JS/TS is installed at an **exact pinned version**, the same for the core and its runner, saved without a range in `package.json` (`-E`). The version depends on the Node in use — Stryker 10 on Node 22+, Stryker 9 on Node 20–21 — and lives in one place: `versions` in `catalog/tools/js.json`. `.chalc/gate.json` keeps the command resolved the first time the project was equipped, and equipping again never overwrites what that file already holds: after switching Node, or in a project equipped before this change, edit `mutation.install` there.
+- For .NET the install is **one command with an exact version**, chosen from the project's `<TargetFramework>`: dotnet-stryker 5 for .NET 10+, dotnet-stryker 4 for .NET 8–9 or when it cannot be told (with `--allow-roll-forward` on .NET 9). `chalc init` runs install commands without a shell: one that needs it (`&&`, `;`, pipes, quotes) is never launched, it is shown so you run it by hand.
 - The QA agent's HTTP executor does not follow redirects: it reports `status` and `location` to the model.
 - AI traces store hashes, counts, and metadata; they don't store prompts, source documents, or secrets.
 - The ids of targets, skills, MCP, rules, and methods are validated as safe kebab-case before being used as paths or imports.

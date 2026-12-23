@@ -3,21 +3,39 @@
   "label": ".NET / C#",
   "priority": 20,
   "detect": { "globs": ["*.csproj", "*.fsproj", "*.sln"] },
+  "signals": {
+    "projects": ["*.csproj", "*.fsproj", "*/*.csproj", "*/*.fsproj", "src/*/*.csproj", "src/*/*.fsproj"]
+  },
   "test": { "rule": "fixed", "value": "dotnet test" },
   "build": { "rule": "fixed", "value": { "command": "dotnet build --nologo" } },
   "mutation": {
-    "rule": "fixed",
-    "value": {
+    "rule": "bySignal",
+    "signal": "projects",
+    "versions": [
+      { "id": "line5", "tag": "5.2.0", "dotnet": 10, "published": "2026-11-29" },
+      { "id": "line4", "tag": "4.16.0", "dotnet": 8, "published": "2026-09-11" }
+    ],
+    "base": {
       "tool": "stryker-net",
       "command": "dotnet stryker",
       "report": "StrykerOutput/**/reports/mutation-report.json",
       "format": "elements",
-      "install": "dotnet new tool-manifest && dotnet tool install dotnet-stryker",
       "probe": ".config/dotnet-tools.json",
       "scopeFlag": "--mutate",
       "scopeSpan": "braces",
       "scopeJoin": "repeat",
       "projectFlag": "--project"
-    }
+    },
+    "cases": [
+      {
+        "match": "<TargetFrameworks?>[^<]*\\bnet[1-9]\\d\\.",
+        "value": { "install": "dotnet tool install dotnet-stryker --version {version:line5} --create-manifest-if-needed" }
+      },
+      {
+        "match": "<TargetFrameworks?>[^<]*\\bnet9\\.",
+        "value": { "install": "dotnet tool install dotnet-stryker --version {version:line4} --create-manifest-if-needed --allow-roll-forward" }
+      }
+    ],
+    "default": { "install": "dotnet tool install dotnet-stryker --version {version:line4} --create-manifest-if-needed" }
   }
 }

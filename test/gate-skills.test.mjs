@@ -69,7 +69,9 @@ test('the mutation-testing skill teaches the .NET install and report path of the
   const { mutation } = await detectGateConfig(dir);
   const text = await skill('mutation-testing');
 
-  assert.ok(text.includes('dotnet new tool-manifest'), 'la instalación de .NET es local, no global');
+  // Local y no global: instala contra el manifiesto del repo y lo crea si falta (spec 048: un solo comando, sin `&&`).
+  assert.ok(text.includes('dotnet tool install dotnet-stryker') && text.includes('--create-manifest-if-needed'), 'la instalación de .NET es local, no global');
+  assert.ok(!/dotnet tool install[^|\n]*(-g\b|--global)/.test(text), 'nunca global');
   assert.ok(text.includes(mutation.report.split('/')[0]), 'la skill debe nombrar dónde deja el reporte Stryker.NET');
 });
 

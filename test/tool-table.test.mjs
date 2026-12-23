@@ -189,7 +189,8 @@ function formatOf(stack) {
   if (!rule) return '';
   if (rule.rule === 'fixed') return rule.value?.format || '';
   if (rule.rule === 'byLookup') return rule.base?.format || '';
-  if (rule.rule === 'bySignal') return rule.cases?.[0]?.value?.format || '';
+  // Un `bySignal` puede declarar lo común a todos sus casos en `base` (spec 048).
+  if (rule.rule === 'bySignal') return rule.base?.format || rule.cases?.[0]?.value?.format || '';
   return '';
 }
 

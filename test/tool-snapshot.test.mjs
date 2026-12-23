@@ -144,7 +144,7 @@ test('R11 — dotnet', async () => {
       command: 'dotnet stryker',
       report: 'StrykerOutput/**/reports/mutation-report.json',
       format: 'elements',
-      install: 'dotnet new tool-manifest && dotnet tool install dotnet-stryker',
+      install: 'dotnet tool install dotnet-stryker --version 4.16.0 --create-manifest-if-needed',
       probe: '.config/dotnet-tools.json',
       scopeFlag: '--mutate',
       scopeSpan: 'braces',

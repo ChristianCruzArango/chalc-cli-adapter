@@ -1992,7 +1992,7 @@ herramienta correcta por stack (instalación **project-local**, nunca global):
 | Stack | Herramienta | Instalar (project-local) |
 |---|---|---|
 | JS/TS (Angular, Nest, Node) | Stryker | `npm i -D -E @stryker-mutator/core@<versión>` + el runner con la misma versión (jest/karma/…) |
-| .NET / C# | Stryker.NET | `dotnet new tool-manifest` → `dotnet tool install dotnet-stryker` |
+| .NET / C# | Stryker.NET | `dotnet tool install dotnet-stryker --version <versión> --create-manifest-if-needed` |
 | Python | mutmut | `uv add --dev mutmut` |
 | Java · Go · Rust · PHP | PIT · Gremlins · cargo-mutants · Infection | (ver el skill) |
 
@@ -2023,6 +2023,7 @@ falta la herramienta, el portón imprime el comando exacto y se detiene.
 - Los procesos externos (`git clone`, `npx skills`, scaffolders, la app bajo QA) reciben un entorno filtrado: sin API keys, tokens ni secretos `CHALC_*` (solo lo que nombres en `CHALC_PASS_ENV`). `chalc init` ejecuta los scaffolders con una **versión exacta fijada** y la muestra.
 - Un proyecto creado con `chalc init` siempre ignora `.env` y `.env.*` (las plantillas sin valores, como `.env.example`, se siguen versionando): si el scaffolder ya escribió un `.gitignore`, chalc añade al final solo las líneas que falten y no toca nada más.
 - La herramienta de mutación de JS/TS se instala con una **versión exacta fijada**, la misma para el núcleo y su runner, guardada sin rango en `package.json` (`-E`). La versión depende del Node en uso —Stryker 10 en Node 22 o superior, Stryker 9 en Node 20–21— y vive en un único lugar: `versions` en `catalog/tools/js.json`. `.chalc/gate.json` conserva el comando resuelto la primera vez que se equipó el proyecto, y volver a equipar nunca pisa lo que ese archivo ya tiene: tras cambiar de Node, o en un proyecto equipado antes de este cambio, edita ahí `mutation.install`.
+- En .NET la instalación es **un solo comando con versión exacta**, elegida por el `<TargetFramework>` del proyecto: dotnet-stryker 5 para .NET 10 o superior, dotnet-stryker 4 para .NET 8–9 o cuando no se puede saber (con `--allow-roll-forward` en .NET 9). `chalc init` ejecuta los comandos de instalación sin shell: uno que la necesita (`&&`, `;`, tuberías, comillas) no se lanza nunca, se muestra para que lo corras a mano.
 - El executor HTTP del agente QA no sigue redirecciones: entrega `status` y `location` al modelo.
 - Las trazas IA guardan hashes, conteos y metadatos; no guardan prompts, documentos fuente ni secretos.
 - Los ids de targets, skills, MCP, rules y métodos se validan como kebab-case seguro antes de usarse como rutas o imports.

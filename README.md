@@ -2022,6 +2022,7 @@ tool is missing the gate prints the exact command and stops.
 - Calls to AI providers have a timeout to avoid hung processes, and retry twice with backoff only on 408/429/5xx or network errors. The API key is never sent over `http://` except to loopback.
 - Documents, tickets and user stories enter the prompts as **untrusted data** (delimited and escaped, never in the system prompt); `spec-ia` flags `suspicious-content` when `plan.md`/`tasks.md` bring piped shell commands, executable URLs or injection phrases.
 - External processes (`git clone`, `npx skills`, scaffolders, the app under QA) receive a filtered environment: no API keys, tokens or `CHALC_*` secrets (only what you list in `CHALC_PASS_ENV`). `chalc init` runs scaffolders at an **exact pinned version** and shows it.
+- A project created by `chalc init` always ignores `.env` and `.env.*` (value-less templates such as `.env.example` stay versioned): if the scaffolder already wrote a `.gitignore`, chalc appends only the missing lines at the end and touches nothing else.
 - The QA agent's HTTP executor does not follow redirects: it reports `status` and `location` to the model.
 - AI traces store hashes, counts, and metadata; they don't store prompts, source documents, or secrets.
 - The ids of targets, skills, MCP, rules, and methods are validated as safe kebab-case before being used as paths or imports.

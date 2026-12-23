@@ -2021,6 +2021,7 @@ falta la herramienta, el portón imprime el comando exacto y se detiene.
 - Las llamadas a proveedores de IA tienen timeout para evitar procesos colgados, y reintentan dos veces con backoff solo ante 408/429/5xx o errores de red. La API key nunca viaja por `http://` salvo a loopback.
 - Documentos, tickets e historias de usuario entran a los prompts como **datos no confiables** (delimitados y escapados, nunca en el system prompt); `spec-ia` avisa `suspicious-content` cuando `plan.md`/`tasks.md` traen comandos shell canalizados, URLs ejecutables o frases de inyección.
 - Los procesos externos (`git clone`, `npx skills`, scaffolders, la app bajo QA) reciben un entorno filtrado: sin API keys, tokens ni secretos `CHALC_*` (solo lo que nombres en `CHALC_PASS_ENV`). `chalc init` ejecuta los scaffolders con una **versión exacta fijada** y la muestra.
+- Un proyecto creado con `chalc init` siempre ignora `.env` y `.env.*` (las plantillas sin valores, como `.env.example`, se siguen versionando): si el scaffolder ya escribió un `.gitignore`, chalc añade al final solo las líneas que falten y no toca nada más.
 - El executor HTTP del agente QA no sigue redirecciones: entrega `status` y `location` al modelo.
 - Las trazas IA guardan hashes, conteos y metadatos; no guardan prompts, documentos fuente ni secretos.
 - Los ids de targets, skills, MCP, rules y métodos se validan como kebab-case seguro antes de usarse como rutas o imports.

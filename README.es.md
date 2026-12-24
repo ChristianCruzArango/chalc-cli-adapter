@@ -1385,6 +1385,14 @@ por la integridad. Con qué corre cada uno se ajusta en **`.chalc/team.json`** (
   lo miden el portón y quienes lo revisan.
 - **`models`**: con qué modelo corre cada nivel en Claude Code; se escribe como `model:` en `.claude/agents/<rol>.md` al
   equipar. Vacío o `inherit` = el de la sesión. Cámbialo aquí y vuelve a equipar: esos archivos se regeneran.
+  **Para otro asistente**, un bloque con su nombre (`claude`, `codex`, `copilot`, `cursor`, `antigravity` o
+  `comando`): `"models": { "alto": "opus", "comando": { "alto": "<modelo>", "medio": "<modelo>" } }`. Las claves
+  sueltas siguen siendo las de Claude Code. Por defecto solo traen modelo Claude Code y Antigravity (`flash`/`pro`):
+  los nombres de los demás dependen de tu proveedor y chalc no los inventa. Un comando puede recibir el modelo de
+  su nivel con `{modelo}` (`<agente> exec -m {modelo} {orden}`); si lo pide y no hay ninguno declarado en
+  `models.comando`, no se despacha. La orden nombra el modelo del nivel por asistente. Un nombre de modelo es un
+  identificador simple (letras, números y `. _ - : / [ ] =`): cualquier otra cosa se ignora y nunca llega a un
+  archivo ni a un comando.
 
 ```
 node .chalc/team.mjs dispatch --spec <carpeta> --role <rol>   # escribe la orden y dice con qué se lanza

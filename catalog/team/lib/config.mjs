@@ -19,6 +19,16 @@ const DEFAULT_TIER = Object.freeze({ desarrollador: 'medio' });
 const DEFAULT_PARALLEL = 3;
 /** Con qué modelo de Claude Code corre cada nivel. Se cambia en `models` de `.chalc/team.json`; '' o `inherit`: el de la sesión. */
 export const DEFAULT_MODELS = Object.freeze({ economico: 'haiku', medio: 'sonnet', alto: 'opus' });
+/** Quién puede tener un modelo por nivel (spec 050, R6): los asistentes que se equipan y el lanzador por comando. */
+export const ASSISTANTS = Object.freeze(['claude', 'codex', 'copilot', 'cursor', 'antigravity', 'comando']);
+// Solo donde el nombre es estable: los de los demás cambian con el proveedor y el plan, y no se inventan (R8).
+const DEFAULTS_BY = Object.freeze({ claude: DEFAULT_MODELS, antigravity: Object.freeze({ economico: 'flash', medio: 'pro', alto: 'pro' }) });
+// Un modelo es un identificador: letras, números y `. _ - : / [ ] =`, empezando por letra o número. Viene de un
+// archivo del repo y acaba en un YAML, un TOML o un comando: nada con espacios, comillas ni signos de shell (R11).
+const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:/[\]=-]{0,79}$/;
+
+/** ¿Es `text` un nombre de modelo que se puede escribir en un archivo o en un comando? */
+export const validModel = (text) => typeof text === 'string' && MODEL.test(text);
 // Lo que `cmd.exe` rechaza en un argumento: un comando que lo lleve no se podría lanzar en Windows.
 const UNSAFE = /[&|<>()^%!\r\n]/;
 
@@ -44,12 +54,31 @@ export function roleConfig(raw, role) {
   };
 }
 
-/** El modelo de `role` según su nivel (o el de `tier`, si se da), o '' si no se fija ninguno. */
-export function modelFor(raw, role, tier = roleConfig(raw, role).tier) {
-  const own = raw?.models?.[tier];
-  const model = (typeof own === 'string' ? own : DEFAULT_MODELS[tier]).trim();
-  return model === 'inherit' ? '' : model;
+const own = (object, key) => (object && typeof object === 'object' && !Array.isArray(object) && Object.hasOwn(object, key) ? object[key] : undefined);
+
+// Lo que el usuario declaró para ese asistente y ese nivel. Las claves planas de `models` son las de Claude Code.
+function declared(raw, tier, assistant) {
+  const mine = own(own(raw?.models, assistant), tier);
+  return mine === undefined && assistant === 'claude' ? own(raw?.models, tier) : mine;
 }
+
+/**
+ * El modelo de `role` según su nivel (o el de `tier`, si se da) en `assistant`, o '' si no se fija ninguno.
+ * '' o `inherit` lo apagan; lo que no es un identificador cuenta como no declarado.
+ */
+export function modelFor(raw, role, tier = roleConfig(raw, role).tier, assistant = 'claude') {
+  if (!ASSISTANTS.includes(assistant) || !TIERS.includes(tier)) return '';
+  const mine = declared(raw, tier, assistant);
+  const text = typeof mine === 'string' ? mine.trim() : null;
+  if (text === '' || text === 'inherit') return '';
+  return validModel(text) ? text : own(DEFAULTS_BY[assistant], tier) || '';
+}
+
+/** [asistente, modelo] del nivel de `role` (o de `tier`), solo de los asistentes que tienen uno. */
+export const modelsFor = (raw, role, tier = roleConfig(raw, role).tier) => ASSISTANTS.map((assistant) => [assistant, modelFor(raw, role, tier, assistant)]).filter(([, model]) => model);
+
+/** Los niveles que en `assistant` se quedan sin modelo: sus roles heredan el de la sesión. */
+export const missingModels = (raw, assistant) => TIERS.filter((tier) => !modelFor(raw, '', tier, assistant));
 
 /** El nivel que sigue a `tier`, o '' si no hay ninguno por encima. */
 export const nextTier = (tier) => TIERS[TIERS.indexOf(tier) + 1 || TIERS.length] || '';
@@ -57,12 +86,17 @@ export const nextTier = (tier) => TIERS[TIERS.indexOf(tier) + 1 || TIERS.length]
 /** Cuántas specs pueden estar en desarrollo a la vez. */
 export const maxParallel = (raw) => (Number.isInteger(raw?.maxParallel) && raw.maxParallel > 0 ? raw.maxParallel : DEFAULT_PARALLEL);
 
-/** Por qué `command` no se puede entregar: '', `no-command`, `no-order` o `unsafe-command`. */
-export function commandProblem(command) {
+/**
+ * Por qué `command` no se puede entregar: '', `no-command`, `unsafe-command`, `no-order` o `no-model`.
+ * `model` es el del nivel para el lanzador por comando; sin darlo solo se valida la forma.
+ */
+export function commandProblem(command, { model } = {}) {
   if (!String(command ?? '').trim()) return 'no-command';
   if (UNSAFE.test(command)) return 'unsafe-command';
-  return command.includes('{orden}') ? '' : 'no-order';
+  if (!command.includes('{orden}')) return 'no-order';
+  return model !== undefined && command.includes('{modelo}') && !validModel(model) ? 'no-model' : '';
 }
 
-/** El comando con la ruta de la orden y la carpeta de trabajo, entre comillas. */
-export const resolveCommand = (command, { order, dir }) => command.split('{orden}').join(`"${order}"`).split('{carpeta}').join(`"${dir}"`);
+/** El comando con la ruta de la orden, la carpeta de trabajo y el modelo del nivel, entre comillas. */
+export const resolveCommand = (command, { order, dir, model }) => command.split('{orden}').join(`"${order}"`).split('{carpeta}').join(`"${dir}"`)
+  .split('{modelo}').join(`"${validModel(model) ? model : ''}"`);

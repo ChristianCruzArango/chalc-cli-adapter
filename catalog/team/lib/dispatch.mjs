@@ -11,7 +11,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { option } from './cliargs.mjs';
-import { commandProblem, modelFor, readTeamConfig, resolveCommand, roleConfig } from './config.mjs';
+import { commandProblem, modelFor, modelsFor, readTeamConfig, resolveCommand, roleConfig } from './config.mjs';
 import { appendEvent, readLedger, readStatus } from './ledger.mjs';
 import { orderText } from './order.mjs';
 import { lessonsFor } from '../../memory/lib/lessons.mjs';
@@ -44,7 +44,9 @@ const TIMELY = {
 // cambia nadie a mitad. El lanzador sí sale siempre de la configuración vigente.
 function launchOf(config, role, found) {
   const own = roleConfig(config, role);
-  return role === 'desarrollador' ? { ...own, tier: found.developer.tier || own.tier } : own;
+  const tier = role === 'desarrollador' ? found.developer.tier || own.tier : own.tier;
+  // El modelo que recibe un comando de otro asistente, y el del nivel en cada asistente que tenga uno (spec 050, R9, R12).
+  return { ...own, tier, commandModel: modelFor(config, role, tier, 'comando'), models: modelsFor(config, role, tier) };
 }
 
 /**
@@ -61,7 +63,7 @@ function whyNot(ctx, { spec, role, found, feature, kind, launch }) {
   if (!existsSync(join(ctx.root, '.chalc', 'roles', `${role}.md`))) return ['unknown-role', role];
   if (!found) return ['not-registered', spec];
   if (!TIMELY[kind](found, feature)) return ['wrong-state', role];
-  const problem = launch.launcher === 'comando' ? commandProblem(launch.command) : '';
+  const problem = launch.launcher === 'comando' ? commandProblem(launch.command, { model: launch.commandModel }) : '';
   return problem ? [problem, role] : null;
 }
 
@@ -81,7 +83,7 @@ async function orderData(ctx, facts) {
   const { spec, role, found, kind, launch } = facts;
   const { dir, head } = await placeOf(ctx, facts);
   return {
-    lang: ctx.lang, role, spec, dir, head, launcher: launch.launcher, tier: launch.tier, skills: launch.skills,
+    lang: ctx.lang, role, spec, dir, head, launcher: launch.launcher, tier: launch.tier, skills: launch.skills, models: launch.models,
     // Para la orden, quien revisa lo integrado informa igual que quien revisa una entrega: con su entrada en la bitácora.
     kind: kind === 'closer' ? 'reviewer' : kind, gallery: kind === 'other' ? '' : galleryOf(dir),
     // Quien revisa una ENTREGA lee primero su paquete de evidencia (spec 049, R10); quien revisa lo integrado, el recorrido.
@@ -113,6 +115,6 @@ export async function dispatchRole(ctx) {
   ctx.write(ctx.t.dispatched({ role, spec, file, launcher: data.launcher, tier: data.tier }));
   const model = raisedModel(ctx.root, config, role, facts.launch);
   if (model) ctx.write(ctx.t.launchModel(model));
-  if (data.launcher === 'comando') ctx.write(resolveCommand(facts.launch.command, { order: file, dir: data.dir }));
+  if (data.launcher === 'comando') ctx.write(resolveCommand(facts.launch.command, { order: file, dir: data.dir, model: facts.launch.commandModel }));
   return 0;
 }

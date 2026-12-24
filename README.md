@@ -1386,6 +1386,14 @@ integrity. What each one runs with is set in **`.chalc/team.json`** (created on 
   they write is measured by the gate and by those who review it.
 - **`models`**: which model each tier runs with in Claude Code; written as `model:` in `.claude/agents/<role>.md` when
   equipping. Empty or `inherit` = the session's. Change it here and equip again: those files are regenerated.
+  **For another assistant**, a block with its name (`claude`, `codex`, `copilot`, `cursor`, `antigravity` or
+  `comando`): `"models": { "alto": "opus", "comando": { "alto": "<model>", "medio": "<model>" } }`. The loose
+  keys are still Claude Code's. By default only Claude Code and Antigravity (`flash`/`pro`) carry a model:
+  the names of the others depend on your provider and chalc does not invent them. A command can receive the model of
+  its tier with `{modelo}` (`<agent> exec -m {modelo} {orden}`); if it asks for it and none is declared in
+  `models.comando`, it is not dispatched. The order names the model of the tier per assistant. A model name is a
+  plain identifier (letters, numbers and `. _ - : / [ ] =`): anything else is ignored and never reaches a
+  file or a command.
 
 ```
 node .chalc/team.mjs dispatch --spec <folder> --role <role>   # writes the order and says what it is launched with

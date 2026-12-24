@@ -80,10 +80,10 @@ test('R2: team.json changes the model or turns it off; a broken one falls back t
   assert.deepEqual(await modelLine(await withTeam(t, '{ roto'), 'revisor'), ['model: opus']);
 });
 
-test('R2: a model that YAML would misread is quoted, and cannot add lines to the frontmatter', async (t) => {
+test('R2: a model that is not a plain identifier never reaches the frontmatter (spec 050, R11)', async (t) => {
   const front = await frontOf(await withTeam(t, { models: { alto: 'x: y\ntools: Edit' } }), 'revisor');
   assert.equal(front.length, 4);
-  assert.equal(front.at(-1), 'model: "x: y\\ntools: Edit"');
+  assert.equal(front.at(-1), 'model: opus');
 });
 
 test('R2: a new team.json shows the mapping; equipping again keeps the user\'s one and applies it', async (t) => {

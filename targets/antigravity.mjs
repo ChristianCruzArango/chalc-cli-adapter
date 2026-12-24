@@ -2,6 +2,7 @@
 //   - AGENTS.md                    (instrucciones del proyecto, estándar agents.md; bloque gestionado)
 //   - .agents/skills/<id>/         (skills reales: Antigravity las carga solo, por su description)
 //   - .agents/mcp_config.json      (servidores MCP del workspace, clave "mcpServers")
+//   - .agents/agents/<rol>.md      (cada rol como agente propio, con el modelo de su nivel)
 //   - .chalc.json                  (manifiesto)
 //   - GEMINI.md                    (si lo dejó una versión anterior: pierde SOLO el bloque de chalc)
 //

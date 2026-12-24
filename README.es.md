@@ -1023,7 +1023,8 @@ Límite honesto: una lección entregada no es una lección aplicada; se prueba q
 
 El portón mide y no opina. A su lado, cada repo recibe un **agente revisor** en el formato de su
 target (subagente real en `.claude/agents/` para Claude Code; sección del bloque gestionado de
-`AGENTS.md` para Codex, Antigravity, Cursor y Copilot). Lee `.chalc/gate.md`, el diff de la tarea, la
+`AGENTS.md` más [un agente propio](#cada-rol-como-agente-de-tu-asistente) para Codex, Antigravity,
+Cursor y Copilot). Lee `.chalc/gate.md`, el diff de la tarea, la
 constitución y **las skills activas de ESE repo**, y juzga lo que solo se ve leyendo: si el test
 comprueba el requisito o solo lo acompaña, si la abstracción es la correcta, si el nombre dice lo que
 hace.
@@ -1105,7 +1106,8 @@ targets lo proyectan y el advisor lo secuencia sin tocar código.
 > rol es una sección del bloque gestionado de `AGENTS.md`: ahí el alcance es una **instrucción, no una
 > restricción**, y lo emitido lo dice con esas palabras. chalc avisa al equipar cuál de las dos cosas
 > te tocó. En Claude Code quien revisa no recibe `Edit`, y que `Write` solo toque su bitácora lo impide la
-> guarda (`chalc --guard`); sin ella, o por Bash, es detección y no prevención.
+> guarda (`chalc --guard`); sin ella, o por Bash, es detección y no prevención. Los agentes propios de Copilot
+> para los roles cerrados van sin `edit`, pero conservan la terminal: los acota, no los encierra.
 
 ### Advisor de flujo: el siguiente paso lo decide el estado, no la memoria
 
@@ -1384,7 +1386,7 @@ por la integridad. Con qué corre cada uno se ajusta en **`.chalc/team.json`** (
 - **`tier`**: `economico`, `medio` o `alto`. Quien escribe el código no necesita el modelo más caro: lo que escribe
   lo miden el portón y quienes lo revisan.
 - **`models`**: con qué modelo corre cada nivel en Claude Code; se escribe como `model:` en `.claude/agents/<rol>.md` al
-  equipar. Vacío o `inherit` = el de la sesión. Cámbialo aquí y vuelve a equipar: esos archivos se regeneran.
+  equipar (los demás asistentes, en [su propio agente](#cada-rol-como-agente-de-tu-asistente)). Vacío o `inherit` = el de la sesión. Cámbialo aquí y vuelve a equipar: esos archivos se regeneran.
   **Para otro asistente**, un bloque con su nombre (`claude`, `codex`, `copilot`, `cursor`, `antigravity` o
   `comando`): `"models": { "alto": "opus", "comando": { "alto": "<modelo>", "medio": "<modelo>" } }`. Las claves
   sueltas siguen siendo las de Claude Code. Por defecto solo traen modelo Claude Code y Antigravity (`flash`/`pro`):
@@ -2171,6 +2173,29 @@ El mismo catálogo neutro se proyecta al formato nativo de cada herramienta. Eli
 oficial de cada harness). Al re-equipar un proyecto de una versión anterior, chalc quita **solo su bloque** de
 `GEMINI.md` (Antigravity también lo lee), `.github/copilot-instructions.md` y las reglas `chalc-*.mdc` que ya no
 usa; lo que escribiste tú se queda.
+
+### Cada rol como agente de tu asistente
+
+Cada rol del equipo (`desarrollador`, `revisor`, `seguridad`…) se escribe además como agente del asistente que equipas,
+con las mismas instrucciones en todos. Lo que ya se emitía (`AGENTS.md`, comandos, skills) no cambia.
+
+| Target | Agente de cada rol | Herramientas |
+|---|---|---|
+| **Claude Code** | `.claude/agents/<rol>.md` | las de su contrato |
+| **Codex CLI** | `.codex/agents/<rol>.toml` | las de la sesión |
+| **Antigravity** | `.agents/agents/<rol>.md` | las de la sesión |
+| **Cursor** | `.cursor/agents/<rol>.md` | las de la sesión |
+| **GitHub Copilot** | `.github/agents/<rol>.agent.md` | quien no puede escribir código: `read`, `search`, `execute` (y `agent` quien solo coordina, como el líder); el resto, todas |
+
+- **El modelo** sale de `models.<asistente>` en `.chalc/team.json`, según el nivel del rol. Si no hay ninguno
+  declarado, el agente va sin modelo y hereda el de la sesión; chalc lo dice al equipar y nunca inventa un nombre.
+- **No se pisa nada tuyo**: en Codex, Antigravity, Cursor y Copilot, un archivo con ese nombre sin la marca de chalc
+  (`chalc:managed`) se deja como está, con un aviso. Uno con la marca se regenera en cada equipado. Si el archivo o su
+  carpeta es un enlace simbólico, ahí no se escribe.
+- **Cursor sin `readonly`**: quitaría también la shell que quien revisa necesita para firmar en `.chalc/review.md`. En
+  cualquier asistente, una revisión que cambió algo fuera de esa bitácora no cuenta (`team.mjs verdict`).
+- Estos formatos salen de la documentación de cada asistente; solo se probaron en vivo los que este README diga. Los de
+  Codex, Antigravity, Cursor y Copilot no se han probado.
 
 **Gemini CLI ya no es un target.** Google lo retiró para cuentas individuales el 18 de junio de 2026 y su reemplazo
 es **Antigravity** (CLI `agy` y escritorio, que leen los mismos archivos del proyecto). `--target gemini` responde

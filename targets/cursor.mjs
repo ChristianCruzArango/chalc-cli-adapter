@@ -3,6 +3,7 @@
 //   - .cursor/rules/chalc-skill-<id>.mdc     (alwaysApply:false: puntero al skill, se carga por su description)
 //   - .cursor/mcp.json                       (servidores MCP, clave "mcpServers")
 //   - .chalc/skills/<id>/                    (skills copiados)
+//   - .cursor/agents/<rol>.md                (cada rol como agente propio, con el modelo de su nivel)
 //   - .chalc.json                            (manifiesto)
 //
 // Cursor lee AGENTS.md (documentación oficial): principios, arquitectura, métodos y roles van ahí, como en el
@@ -13,6 +14,7 @@
 import { join } from 'node:path';
 import { writeFile, mkdir } from 'node:fs/promises';
 import * as kit from '../lib/targetkit.mjs';
+import { agentPlanLines } from '../lib/targetkit/agentfiles.mjs';
 import { applyAgentsTarget } from '../lib/targetkit/agentstarget.mjs';
 
 export const label = 'Cursor';
@@ -38,8 +40,9 @@ async function cleanOldRules({ projectPath }) {
   await kit.cleanPrefixed(rulesDir, 'chalc-', '.mdc');
 }
 
-const plan = ({ skills, mcps, methods }) => [
+const plan = ({ skills, mcps, methods, roles = [] }) => [
   ...skills.map((s) => `skill     .cursor/rules/chalc-skill-${s}.mdc  (+ .chalc/skills/${s})`),
+  ...agentPlanLines('cursor', roles),
   ...methods.map((me) => kit.methodPlanLine(me)),
   ...mcps.map((m) => `mcp       .cursor/mcp.json  ::  ${m.id}`),
   'rules     AGENTS.md',

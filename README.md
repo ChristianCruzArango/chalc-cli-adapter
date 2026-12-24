@@ -1021,7 +1021,8 @@ Honest limit: a lesson handed over is not a lesson applied; it is proven that it
 
 The gate measures and does not opine. Next to it, each repo gets a **reviewer agent** in its target's
 format (a real subagent in `.claude/agents/` for Claude Code; a section of the managed block in
-`AGENTS.md` for Codex, Antigravity, Cursor and Copilot). It reads `.chalc/gate.md`, the task's diff, the
+`AGENTS.md` plus [an agent of its own](#each-role-as-an-agent-of-your-assistant) for Codex, Antigravity,
+Cursor and Copilot). It reads `.chalc/gate.md`, the task's diff, the
 constitution and **that repo's active skills**, and judges what only reading can tell: whether the
 test verifies the requirement or merely accompanies it, whether the abstraction is right, whether the
 name says what it does.
@@ -1102,7 +1103,8 @@ project it and the advisor sequences it without a code change.
 > the role is a section of the managed block in `AGENTS.md`: there the scope is an **instruction, not a
 > restriction**, and what is emitted says so in those words. chalc tells you which of the two you got
 > when it equips the repo. In Claude Code reviewers do not get `Edit`, and what keeps `Write` to their log is
-> the guard (`chalc --guard`); without it, or through Bash, it is detection, not prevention.
+> the guard (`chalc --guard`); without it, or through Bash, it is detection, not prevention. Copilot's own agents
+> for the closed roles leave out `edit`, but keep the terminal: that narrows them, it does not lock them.
 
 ### Flow advisor: the next step is decided by state, not by memory
 
@@ -1385,7 +1387,7 @@ integrity. What each one runs with is set in **`.chalc/team.json`** (created on 
 - **`tier`**: `economico`, `medio` or `alto`. Whoever writes the code does not need the most expensive model: what
   they write is measured by the gate and by those who review it.
 - **`models`**: which model each tier runs with in Claude Code; written as `model:` in `.claude/agents/<role>.md` when
-  equipping. Empty or `inherit` = the session's. Change it here and equip again: those files are regenerated.
+  equipping (the other assistants, in [their own agent](#each-role-as-an-agent-of-your-assistant)). Empty or `inherit` = the session's. Change it here and equip again: those files are regenerated.
   **For another assistant**, a block with its name (`claude`, `codex`, `copilot`, `cursor`, `antigravity` or
   `comando`): `"models": { "alto": "opus", "comando": { "alto": "<model>", "medio": "<model>" } }`. The loose
   keys are still Claude Code's. By default only Claude Code and Antigravity (`flash`/`pro`) carry a model:
@@ -2172,6 +2174,29 @@ The same neutral catalog is projected to each tool's native format. You pick the
 harness's official documentation). When re-equipping a project from an earlier version, chalc removes **only its
 block** from `GEMINI.md` (Antigravity reads it too), `.github/copilot-instructions.md` and the `chalc-*.mdc` rules
 it no longer uses; what you wrote stays.
+
+### Each role as an agent of your assistant
+
+Each team role (`desarrollador`, `revisor`, `seguridad`…) is also written as an agent of the assistant you equip,
+with the same instructions everywhere. What was already emitted (`AGENTS.md`, commands, skills) does not change.
+
+| Target | Agent of each role | Tools |
+|---|---|---|
+| **Claude Code** | `.claude/agents/<role>.md` | those of its contract |
+| **Codex CLI** | `.codex/agents/<role>.toml` | the session's |
+| **Antigravity** | `.agents/agents/<role>.md` | the session's |
+| **Cursor** | `.cursor/agents/<role>.md` | the session's |
+| **GitHub Copilot** | `.github/agents/<role>.agent.md` | whoever cannot write code: `read`, `search`, `execute` (plus `agent` for whoever only coordinates, like the lead); the rest, all |
+
+- **The model** comes from `models.<assistant>` in `.chalc/team.json`, by the role's tier. If none is declared, the
+  agent carries no model and inherits the session's; chalc says so when equipping and never invents a name.
+- **Nothing of yours is overwritten**: in Codex, Antigravity, Cursor and Copilot, a file with that name without the
+  chalc mark (`chalc:managed`) is left as is, with a notice. One with the mark is regenerated on every equip. If the
+  file or its folder is a symbolic link, nothing is written there.
+- **Cursor without `readonly`**: it would also take away the shell reviewers need to sign in `.chalc/review.md`. In
+  every assistant, a review that changed anything outside that log does not count (`team.mjs verdict`).
+- These formats come from each assistant's documentation; only the ones this README says so were tested live. The
+  Codex, Antigravity, Cursor and Copilot ones have not been.
 
 **Gemini CLI is no longer a target.** Google retired it for individual accounts on June 18, 2026, and its
 replacement is **Antigravity** (the `agy` CLI and the desktop app, which read the same project files).

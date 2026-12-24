@@ -20,16 +20,18 @@ import { isUi, missingFlows, missingProbes, uiMeasured } from './uicheck.mjs';
 
 // Lo que hay sin commitear en todo el repo, salvo los paquetes de entregas anteriores: los escribe este comando, y en
 // un proyecto equipado antes de que se ignoraran harían imposible la segunda entrega.
-const pending = (cwd) => git(cwd, ['status', '--porcelain', '-uall', '--', ':/', ':(exclude,glob).chalc/evidence/*.json']).out;
+// Devuelve el resultado entero: si git no pudo mirar, eso no es un árbol limpio.
+const pending = (cwd) => git(cwd, ['status', '--porcelain', '-uall', '--', ':/', ':(exclude,glob).chalc/evidence/*.json']);
 
 // Los archivos que la rama cambió desde la base con la que empezó la spec. Si la feature ya tiene rama de
 // integración, desde su punto común con ella (spec 035, R7): lo que la spec trajo de ahí no es cambio suyo.
+// null si git no pudo comparar: no saber qué cambió no es que no cambiara nada.
 async function changedSince(ctx, spec) {
   const started = (await readLedger(ctx.root)).filter((e) => e.type === 'started' && e.spec === spec).at(-1);
   const common = ctx.feature ? git(ctx.cwd, ['merge-base', 'HEAD', `refs/heads/chalc/int-${ctx.feature}`]) : { ok: false };
   const from = common.ok ? common.out : started?.base;
-  const diff = from ? git(ctx.cwd, ['diff', '--name-only', from, 'HEAD']) : { out: '' };
-  return diff.out.split(/\r?\n/).filter(Boolean);
+  const diff = from ? git(ctx.cwd, ['diff', '--name-only', from, 'HEAD']) : { ok: true, out: '' };
+  return diff.ok ? diff.out.split(/\r?\n/).filter(Boolean) : null;
 }
 
 // Por qué no se puede entregar: { problem, data, files }; si se puede, { gate, delivered } con la corrida
@@ -37,8 +39,11 @@ async function changedSince(ctx, spec) {
 async function whyNot(ctx, spec, found) {
   if (!found || found.state !== 'in_dev') return { problem: 'not-in-dev', data: spec };
   if (git(ctx.cwd, ['rev-parse', '--abbrev-ref', 'HEAD']).out !== found.branch) return { problem: 'wrong-worktree', data: found.branch };
-  if (pending(ctx.cwd)) return { problem: 'dirty-tree', data: spec };
+  const uncommitted = pending(ctx.cwd);
+  if (!uncommitted.ok) return { problem: 'git-failed', data: spec };
+  if (uncommitted.out) return { problem: 'dirty-tree', data: spec };
   const files = await changedSince(ctx, spec);
+  if (!files) return { problem: 'git-failed', data: spec };
   if (!files.length) return { problem: 'nothing-delivered', data: spec };
   if (!await specApproved(ctx.cwd, spec)) return { problem: 'not-approved', data: spec };
   const allowed = [...(await specScope(ctx.cwd, spec)).touches, spec, ...EVIDENCE];

@@ -10,9 +10,12 @@ import { applyAgentsTarget } from '../lib/targetkit/agentstarget.mjs';
 
 export const label = 'GitHub Copilot';
 
+/** Formato de servidor MCP de Copilot: añade `type: 'stdio'` por defecto. */
+export const formatMcpServer = (server) => ({ type: 'stdio', ...server });
+
 const HOOKS = {
   legacyFiles: [['.github', 'copilot-instructions.md']],
-  mcpServers: (mcps) => mcps.map((m) => ({ ...m, server: { type: 'stdio', ...m.server } }))
+  mcpServers: (mcps) => mcps.map((m) => ({ ...m, server: formatMcpServer(m.server) }))
 };
 
 export const apply = (opts) => applyAgentsTarget('copilot', opts, HOOKS);

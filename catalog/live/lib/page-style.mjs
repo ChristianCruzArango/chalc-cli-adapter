@@ -8,6 +8,8 @@
 // cinta de precaución solo dicen estados. Profundidad solo con bordes, casi invisibles. Base de 8 px. Cifras,
 // rutas y commits en monoespaciada. A pantalla completa: barra lateral fija y área principal ancha.
 
+import { EVAL_STYLE } from './page-eval-style.mjs';
+
 export const STYLE = `
 :root{--paper:#f5f6f8;--sheet:#ffffff;--sheet-2:#f0f2f5;--graphite:#141922;--graphite-2:#4b5565;--graphite-3:#7a8494;--graphite-4:#a3abb8;
 --rule:rgba(20,25,34,.09);--rule-strong:rgba(20,25,34,.18);--ink:#0b7fa8;--ink-wash:rgba(11,127,168,.10);
@@ -85,6 +87,7 @@ summary::after{content:"▸";margin-left:auto;color:var(--graphite-4)}details[op
 .ok{color:var(--stamp)}
 .rows{display:flex;flex-direction:column;max-height:480px;overflow:auto}.row{display:grid;grid-template-columns:88px 112px 120px minmax(0,1fr) auto;gap:16px;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--rule)}
 .time{font-family:var(--mono);font-size:12px;color:var(--graphite-3)}.who{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+${EVAL_STYLE}
 @media (max-width:1100px){main{grid-template-columns:minmax(0,1fr)}.gate-body{grid-template-columns:minmax(0,1fr)}.stage-panel{padding-left:16px}}
 @media (max-width:820px){body{grid-template-columns:minmax(0,1fr)}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--rule)}
 main{padding:16px}section{padding:16px}.figures{grid-template-columns:repeat(2,minmax(0,1fr))}.rail{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:16px}.rail::before{display:none}

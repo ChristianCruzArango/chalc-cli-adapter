@@ -6,12 +6,12 @@ Chalc es una CLI local para **crear proyectos nuevos** (`chalc init`) y **equipa
 
 El flujo de equipado (`chalc`) no llama a modelos de IA: lee señales del proyecto (`package.json`, archivos raíz, globs), aplica reglas del catálogo y escribe los archivos que necesita el target elegido (Claude Code, Codex CLI, Antigravity, Cursor o GitHub Copilot).
 
-La IA es **opt-in** y se usa solo en tres comandos, siempre con la API key configurada por el usuario:
+La IA es **opcional**. Estos comandos usan el proveedor que configures.
 - **`chalc init`** — la IA *sugiere* una arquitectura calibrada a tu propuesta (aliada, no oráculo; tú decides).
 - **`chalc spec-ia`** — transforma una historia de usuario o documento en archivos SDD (`spec.md`, `plan.md`, `tasks.md`).
 - **`chalc qa --agent`** — verifica cada requisito `R#` contra la app viva.
 
-Si no usas esos comandos, Chalc no necesita proveedor de IA ni tokens. Las llamadas a IA usan **CCR** (compresión reversible) para ahorrar tokens y son provider-agnósticas (OpenRouter, Anthropic, OpenAI, Gemini u Ollama). Y **siempre que se consulta la IA, Chalc muestra cuántos tokens consumió** (entrada/salida/total y nº de llamadas), para que sepas el gasto.
+Chalc usa **CCR** (compresión reversible) para ahorrar tokens y muestra el consumo de sus llamadas al proveedor (OpenRouter, Anthropic, OpenAI, Gemini u Ollama). Las evals del proyecto usan el asistente que elegiste al equiparlo, con sus propias credenciales, u otro instalado que elijas; tu proveedor puede redactar y calificar. Solo se lanza al aprobar una corrida y el coste puede ser desconocido.
 
 ## Idea en una frase
 
@@ -36,11 +36,12 @@ Así, un proyecto Angular puede recibir sus skills de Angular, un NestJS sus reg
 | `chalc verify [ruta]` | Verifica un proyecto: completitud (carpetas/README, architecture.md, specs/) + **fronteras de arquitectura** (capas) | no |
 | `node .chalc/gate.mjs` | **Portón de calidad** de un repo equipado: tests + mutación + comprobaciones estáticas; evidencia en `.chalc/gate.md`. No es un comando de chalc — corre en el repo, con o sin chalc | no |
 | `node .chalc/memory.mjs` | **Memoria del proyecto**: busca lo aprendido (`search`, `get`, `concepts`) y lo captura al cerrar cada tarea (`capture`). No es un comando de chalc — corre en el repo | no |
-| `node .chalc/live.mjs` | **Tablero en vivo** de un repo equipado: levanta en segundo plano una página local (solo lectura, `127.0.0.1`) con la tarea en curso, el portón (y por qué), cada rol, lo que falta, los tokens y el tiempo por tarea y la actividad de cada agente, e imprime su URL. Se apaga solo. No es un comando de chalc — corre en el repo | no |
+| `node .chalc/live.mjs` | Inicia el **tablero en vivo** en `127.0.0.1` e imprime su URL. Consulta las tareas, el portón, los roles, los tokens y el tiempo por tarea, y gestiona las evals del proyecto. | solo en corridas de evals aprobadas |
 | `node .chalc/team.mjs` | **Estado de equipo** de un repo equipado: registra lo que hace cada rol y muestra en qué va cada spec (`status`, `report --feature`, `block --spec`). No es un comando de chalc — corre en el repo | no |
 | `node .chalc/design.mjs` | **Contrato de diseño** de un repo equipado: mide una interfaz en el navegador del sistema (`measure <url…>`), evalúa medidas contra el contrato (`check`) y deja la galería de capturas. No es un comando de chalc — corre en el repo | no |
 | `node .chalc/probe.mjs` | **Sondas de API, CLI e interfaz** de una spec (`run --spec <carpeta>`): peticiones, comandos y flujos en el navegador contra lo que está levantado, con lo que se espera. No es un comando de chalc — corre en el repo | no |
 | `node .chalc/evals.mjs` | **Evals activos**: casos con trampa que se preparan y se puntúan sin juez (`list`, `prepare`, `score`, `compare`). No es un comando de chalc — corre en el repo | no |
+| `/chalc-evals` o `node .chalc/evals.mjs inventory` | Crea y revisa evals, diagnostica fallos y prueba mejoras en `chalc-live`. | solo en pasos de IA aprobados |
 | `node .chalc/next.mjs` | **Advisor de flujo** de un repo equipado: dice cuál es la ÚNICA acción siguiente del ciclo de tarea, leyendo el estado real del repo. Solo lectura. No es un comando de chalc — corre en el repo, con o sin chalc | no |
 | `chalc doctor` | Valida el catálogo (rules, skills, MCP, métodos, targets) | no |
 | `chalc configure` | Administra el catálogo (rules/skills/MCP) por menú | no |
@@ -1273,8 +1274,8 @@ en cada evento lee **solo lo nuevo** del transcript de la sesión y de cada rol,
 lo carga a la tarea en curso. Lo que pasó sin tarea en curso (la spec, el plan) se suma al total y se muestra
 aparte. Si activas el hook a mitad de una sesión, lo anterior de esa sesión cae en la tarea en curso.
 
-No es un agente: no gasta tokens, solo lee el repo, y muestra lo mismo que ve el advisor porque usa su misma
-lectura. Escucha solo en `127.0.0.1`, comprueba la cabecera `Host`, es de solo lectura y se apaga tras 15
+Consultar el tablero no gasta tokens. La pestaña **Evals** también permite crear borradores, validarlos, aprobar
+corridas y aplicar cambios tras revisar el diff. El tablero escucha solo en `127.0.0.1`, comprueba la cabecera `Host` y se apaga tras 15
 minutos sin que nadie lo mire (`--idle <minutos>` lo cambia). El registro de actividad guarda quién, qué y
 dónde, nunca contenido, con los secretos redactados. Sus archivos (`.chalc/live.json`, `.chalc/activity.jsonl`,
 `.chalc/usage.json`) son de la máquina y la sesión: el `.gitignore` que crea `chalc init` los deja fuera.
@@ -1628,6 +1629,220 @@ node .chalc/evals.mjs compare                                           # por et
 
 Límite honesto: son pocos casos y pequeños; detectan a un rol que cae en trampas conocidas, no miden calidad
 general. Una corrida es una muestra: para comparar hacen falta varias por etiqueta.
+
+### Evals de las personalizaciones del proyecto
+
+Abre **Evals** en `chalc-live` para ver cuántas personalizaciones tuyas se detectaron, cuántas son genéricas y
+cuáles ya tienen evals. Elige **Crear evals con IA** o empieza con **`/chalc-evals`** (`$chalc-evals` en Codex).
+Al equipar se crea `evals/README.md` una sola vez. Usa `relevance --include` o `relevance --exclude` para ajustar
+la selección y versiona `evals/relevance.json` con el equipo.
+
+Cada tarjeta dice el estado del elemento y ofrece una sola acción principal: crear evals, probar, mejorar con IA o
+ver la mejora propuesta. El resto está en el menú **⋯**, con una línea que explica cada acción. El resultado se lee
+como «Aporta +36 pts (con 88 % · sin 52 %)»: el porcentaje de expectativas cumplidas con y sin la personalización.
+Las corridas van en una tabla y **Detalle** muestra, expectativa por expectativa, si se cumplió con y sin ella.
+
+**Tú apruebas cada paso con IA.** Revisa el asistente, el número de llamadas y el coste estimado, que puede ser
+desconocido. Confirma en el tablero o repite tú ese paso con `--yes`. El comando nunca aprueba por ti.
+Revisa los hooks, servidores MCP y comandos de preparación antes de probar porque pueden ejecutarse en la copia temporal.
+
+Por ejemplo, pide al asistente equipado que proponga evals para la skill `release-notes`. Son dos llamadas: en la
+primera ve la skill y la estructura del proyecto y elige hasta 10 archivos de código; en la segunda redacta los casos
+con esos archivos y con los que la skill nombra. Si indicas tú el contexto con `--context <ruta>` (hasta 10 veces),
+solo hace la segunda. El código sirve para plantear escenarios y datos reales; las expectativas salen de las reglas de
+la skill. Nunca se envían archivos ignorados por git, `.env*`, `*.pem`, `*.key`, `id_rsa*`, `*.p12`, `*.pfx`, `.npmrc`,
+`.netrc`, `credentials*`, `secrets*`, ni nada bajo `.git`, `node_modules` o `.chalc/evals-out`. La propuesta anota
+qué archivos se usaron. En el tablero, la ventana de **Crear evals con IA** tiene el campo **Archivos de contexto**
+para elegir esas rutas con autocompletado, y al revisar la propuesta ves cuáles se enviaron.
+Revisa de 6 a 10 encargos propuestos, archivos de ejemplo, resultados esperados y expectativas. Acepta todos los
+casos, elige algunos o descarta la propuesta. El ejemplo usa la propuesta 1 y un caso llamado `typical`. Sustituye esos valores por los tuyos.
+
+```bash
+node .chalc/evals.mjs inventory
+node .chalc/evals.mjs author release-notes
+# O con el contexto que tú elijas (una sola llamada)
+node .chalc/evals.mjs author release-notes --context src/notes.js --context docs/format.md
+# Tras aprobar y revisar, repite --case por cada caso elegido u omítelo para aceptar todos
+node .chalc/evals.mjs accept release-notes 1 --case typical
+node .chalc/evals.mjs lint
+node .chalc/evals.mjs run evals/release-notes/typical.eval.yaml
+```
+
+La aceptación solo escribe archivos nuevos. Para borradores manuales, usa `node .chalc/evals.mjs new release-notes`.
+
+Para escribir una eval a mano, sin IA y sin coste, elige **Crear a mano** en la tarjeta del elemento (o **Nueva eval
+a mano** en su menú). El formulario pide el nombre del caso, el encargo, la respuesta esperada, de 1 a 10
+expectativas, archivos de ejemplo y comprobaciones automáticas de una lista cerrada. **Editar** abre el mismo
+formulario sobre una eval existente y solo guarda si el archivo no cambió en disco mientras lo editabas. Las evals
+con órdenes, varios casos o juez se abren en solo lectura: edítalas en el archivo. Desde el terminal:
+
+```bash
+node .chalc/evals.mjs create release-notes --case no-commit \
+  --prompt "Prepara las notas de la versión 2.1" \
+  --expect "Agrupa los cambios por tipo" --expect "No hace commit sin aprobación" \
+  --expected "Un archivo de notas agrupado por tipo"
+```
+
+`create` nunca sobrescribe: si el nombre ya existe, elige otro. Repite `--expect` por cada expectativa.
+
+Guarda los archivos `*.eval.yaml` o `*.eval.json` en `evals/<id>/`. Si dos tipos comparten id, usa `kind:id` en los
+comandos y `evals/<kind>.<id>/` para los archivos. Con `baseline: true` se corren los mismos casos con y sin la personalización.
+
+**Permisos de la skill.** Si `SKILL.md` menciona scripts en `scripts/`, `author` deduce localmente las órdenes
+de Python, JavaScript y shell. También puedes añadir `allow` en la raíz de una eval existente y ejecutar `lint`.
+Por ejemplo, para una skill instalada en `.agents/skills/release-notes/` que ya tiene el archivo indicado, usa
+
+```yaml
+allow:
+  - "python3 -I .agents/skills/release-notes/scripts/check.py *"
+```
+
+Revisa las órdenes en el plan. Se admiten hasta diez, con `python3` o `python` (opcionalmente `-I`), `node`,
+`bash` o `sh` y una ruta relativa a un archivo dentro de la skill. El sufijo ` *` permite argumentos adicionales.
+Solo Claude recibe esos permisos en la copia con la skill. El plan avisa si el asistente no admite `allow`.
+
+**Revisa el diagnóstico.** Sigue o cancela la corrida en el tablero. Abre el detalle para ver el veredicto,
+la evidencia de cada expectativa y la crítica del juez. Comprueba si la personalización ayudó, empeoró el
+resultado o no marcó diferencia. Si nada pasó en ninguna variante, revisa primero el caso. Las comprobaciones
+no medibles y los fallos del entorno se muestran aparte. El plan incluye las llamadas al juez.
+
+La tasa de acierto cuenta intentos completos. El CLI y el tablero también muestran la proporción de expectativas
+cumplidas, la diferencia en puntos frente a la línea base y las que fallaron con la personalización. El coste
+incluye la calificación cuando se conoce. «Al menos» indica un importe parcial. El plan usa el coste medio por
+intento de esa eval o, si falta, de otras evals del mismo elemento con el mismo asistente.
+
+**Mejorar con IA** usa los fallos y las respuestas de la última corrida terminada o de la elegida con
+`--run <runId>`. El asistente edita una copia aislada del elemento. Revisa el motivo y el diff, luego elige
+**Probar candidato** con la misma eval y compara los resultados. Sustituye `1` por el número de tu candidato.
+
+```bash
+node .chalc/evals.mjs improve release-notes --ai
+node .chalc/evals.mjs run evals/release-notes/typical.eval.yaml --candidate 1
+# Revisa el diff antes de confirmar Aplicar por separado
+node .chalc/evals.mjs apply release-notes 1
+```
+
+Para crear una copia manual usa `node .chalc/evals.mjs improve release-notes`. Las propuestas, corridas y hasta cinco
+candidatos por elemento quedan en `.chalc/evals-out/`. Solo **Aplicar** cambia el original.
+
+#### Asistente y proveedor de IA
+
+Las evals usan el asistente que elegiste al equipar el proyecto. Chalc busca su programa en el `PATH`, sin ejecutarlo,
+e ignora lo que haya dentro del repo. Si no está instalado, el tablero lo dice antes de que pulses nada y ofrece los que
+sí están. En la aprobación puedes elegir otro asistente u otro calificador solo para esa acción; nunca cambia solo.
+
+| Paso | Asistente instalado | Proveedor con key (`--provider`) |
+|---|---|---|
+| Correr evals y probar candidatos (`run`, `candidate`) | Necesario | Solo califica las respuestas |
+| Medir la activación (`optimize`) | Necesario | Solo reescribe la descripción |
+| Crear evals y consultas (`author`, `queries`) | Uno de los dos | Uno de los dos |
+| Mejorar con IA (`improve --ai`) | Uno de los dos | Uno de los dos |
+| Comprobar referencias (`check-refs`) | Uno de los dos | Uno de los dos |
+
+```bash
+# Qué asistentes hay instalados y si hay proveedor configurado
+node .chalc/evals.mjs assistants
+# Otro asistente, solo para esta orden
+node .chalc/evals.mjs run evals/release-notes/typical.eval.yaml --assistant codex
+# Tu proveedor (OpenRouter, Anthropic, OpenAI, Gemini u Ollama) para redactar
+chalc config-ia
+node .chalc/evals.mjs author release-notes --provider
+```
+
+**Los resultados no se mezclan.** Cada corrida anota su asistente y con qué se calificó, y vale solo para ese asistente. Un
+candidato se compara con corridas del mismo asistente y calificador; si no las hay, corre antes la eval original. Para
+correr, el asistente elegido tiene que ver el elemento en su propia carpeta: una skill que solo está en `.claude/skills`
+no existe para Codex, y se avisa en lugar de dar un 0 %.
+
+**La key.** Se configura solo con `chalc config-ia` o con `CHALC_API_KEY`. El tablero no la pide ni la muestra, y ningún
+archivo del proyecto puede elegir el proveedor, su modelo o su URL. Con `--provider`, el elemento, los archivos de contexto
+y las respuestas salen hacia ese proveedor; el plan dice cuál, con qué modelo y cuántas llamadas. El coste es el que
+devuelve el proveedor o «desconocido». Chalc no pasa `CHALC_API_KEY` a los asistentes ni a los comandos que lanza, pero
+corren con tu usuario: prueba solo proyectos en los que confíes.
+
+**Límite actual.** Solo Claude está probado con corridas reales. Los demás asistentes y el proveedor se han probado con
+simulaciones locales.
+
+#### Conjuntos de datos
+
+Cada caso tiene un uso, y no se mezclan:
+
+| Uso | Para qué sirve | Quién ve sus fallos |
+|---|---|---|
+| **De mejora** (`split: train`) | Guía los cambios de **Mejorar con IA**. Un intento por defecto | La IA y tú |
+| **De prueba** (`split: test`) | Dice si la mejora generaliza a casos nuevos. Tres intentos por defecto | Solo tú |
+| **Calibración** (`labels.jsonl`) | Mide si el juez coincide contigo | El juez recibe ejemplos, nunca de casos de prueba |
+
+Si la IA viera los fallos de los casos de prueba, podría ajustar la personalización a esos casos y el resultado subiría
+sin que fuera mejor. Una propuesta nueva se reparte 60/40 y puedes cambiar el uso de cada caso. Una eval sin `split`
+cuenta como de prueba; si ninguna del elemento lo tiene, **Mejorar con IA** funciona como antes.
+
+**De dónde salen los casos.** De la IA (de 6 a 10 por propuesta), escritos a mano o de tus sesiones reales.
+
+**Probar en todos los casos** corre un candidato en los dos grupos y muestra el antes y el después de cada uno. Si sube
+en los de mejora y no en los nuevos, el tablero avisa de que no generaliza y aplicarlo exige una confirmación más
+(`--yes --force` en el terminal).
+
+**Comprobar la eval.** Un caso puede traer una respuesta buena y una mala de referencia. `check-refs` pide al juez que
+las califique, sin ejecutar el encargo: si la buena falla o la mala pasa, la eval está mal planteada. Gasta tokens y pide aprobación.
+
+**Calibrar al juez.** En el detalle de una corrida responde «¿De acuerdo?» en cada expectativa. Con 10 veredictos, y si
+el acuerdo es bajo, la tarjeta avisa de que el juez no es fiable. Tus correcciones le sirven de ejemplo.
+
+**Importar de sesiones reales** busca en las sesiones de Claude Code o Codex de este proyecto los usos de una skill o un
+agente. Muestra el encargo, la respuesta y tu reacción siguiente, y sugiere si fue buena o mala. Tú decides cuáles se
+guardan, para qué y con qué expectativas.
+
+```bash
+# Uso de un caso y comprobación de sus respuestas de referencia
+node .chalc/evals.mjs split release-notes typical train
+node .chalc/evals.mjs check-refs evals/release-notes/typical.eval.yaml
+# Tu opinión sobre la expectativa 2 de una corrida
+node .chalc/evals.mjs label <runId> typical 2 no --note "…"
+# Un candidato en todos los casos
+node .chalc/evals.mjs candidate release-notes 1
+# Importar, ver la lista y aceptar el episodio 3
+node .chalc/evals.mjs import-sessions release-notes --since 2026-11-01
+node .chalc/evals.mjs import-accept release-notes 1
+node .chalc/evals.mjs import-accept release-notes 1 3 bad --to train --case missing-numbers --expect "…"
+```
+
+**Privacidad y límites.** Importar solo lee las sesiones, en tu equipo y sin IA. Se ocultan los secretos reconocibles, los
+valores de tus `.env` y tus rutas personales, pero un filtro no lo detecta todo: revisa cada texto antes de aceptarlo. Lo
+importado queda en `.chalc/evals-out/`; lo que aceptas pasa a `evals/`, que puede versionarse en git, y desde ahí se envía a
+la IA cuando apruebas una corrida. La sugerencia sale de una lista de frases y puede fallar. Se omiten las líneas de más de
+1 MiB, y una importación para a los cinco minutos o a los 200 episodios.
+
+#### Activación, enlaces y modo sesión
+
+**Optimizar activación** está disponible para skills. Revisa de 16 a 20 peticiones que deberían activarla o dejarla
+inactiva. Comprueba la estimación antes de aprobar el segundo paso. Con 20 consultas, tres intentos por consulta,
+la original y tres reescrituras, el máximo es de 240 ejecuciones y tres llamadas de reescritura.
+
+```bash
+node .chalc/evals.mjs queries release-notes
+# Tras aprobar, revisa el lote 1 de consultas antes de ver el plan de optimización
+node .chalc/evals.mjs optimize release-notes --queries 1 --iterations 3
+```
+
+El tablero muestra las tasas de ajuste y prueba por iteración. Solo los fallos del ajuste guían las reescrituras.
+Si mejora la tasa en el 40 % reservado para prueba, se crea un candidato con la nueva descripción. Revísalo y pruébalo antes de aplicar.
+
+**Skills enlazadas.** Una skill cuya carpeta es un enlace que queda dentro del proyecto (por ejemplo `.claude/skills` →
+`.agents/skills`) se evalúa, mejora y optimiza sobre su carpeta real. Los enlaces que apuntan fuera del proyecto se rechazan.
+
+**Modo sesión.** Si el asistente no está disponible, prepara los casos en una carpeta vacía. Trabaja en cada
+copia siguiendo su `TASK.md` y después puntúa los resultados desde la raíz del proyecto.
+
+```bash
+node .chalc/evals.mjs session prepare evals/release-notes/typical.eval.yaml --out .chalc/evals-out/session
+# Completa cada caso antes de puntuar
+node .chalc/evals.mjs session score evals/release-notes/typical.eval.yaml --dir .chalc/evals-out/session
+```
+
+`session prepare` muestra los comandos de `setup.commands` antes de crear las copias. `session score` muestra las
+comprobaciones `command` antes de guardar la corrida. Cada paso que muestre comandos se detiene ahí. Revísalos y
+repite ese paso con `--yes` solo si los apruebas. Los pasos sin comandos continúan de inmediato.
 
 ### La tabla de herramientas: un archivo por lenguaje
 

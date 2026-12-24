@@ -8,6 +8,7 @@
 // usuario abre (una tarea, una etapa, una nota) se recuerda en `opened`, para que el refresco no lo cierre.
 
 import { agoText, durationText, tokensText } from './format.mjs';
+import { EVALS_CLIENT } from './page-evals.mjs';
 
 const CLIENT = String.raw`
 const $ = (id) => document.getElementById(id);
@@ -174,12 +175,15 @@ function team(v) {
 function activity(v) {
   fill('activity', L.sections.activity, v.activity.length ? [el('div', 'rows', undefined, v.activity.map(activityRow))] : [el('div', 'mute', v.harness.live ? L.words.noActivity : noLive(v))]);
 }
-function render(v) { agentChip(v); specs(v); team(v); headline(v); flow(v); gate(v); charts(v); missing(v); tasks(v); notes(v); activity(v); }
+function render(v) { agentChip(v); specs(v); team(v); headline(v); flow(v); gate(v); charts(v); missing(v); tasks(v); notes(v); evals(v); activity(v); }
 async function tick() {
   try {
     const text = await (await fetch('/state.json', { cache: 'no-store' })).text();
     // Solo se repinta si algo cambió: así no se mueve lo que el usuario está leyendo o seleccionando.
-    if (text !== last) { last = text; lastView = JSON.parse(text); render(lastView); } else if (lastView) agentChip(lastView);
+    if (text !== last) { last = text; lastView = JSON.parse(text); render(lastView); } else if (lastView) {
+      tickEvalClocks();
+      agentChip(lastView);
+    }
     $('updated').textContent = L.words.updated + ' ' + new Date().toLocaleTimeString(LANG);
   } catch { $('updated').textContent = L.words.offline; }
 }`;
@@ -187,5 +191,5 @@ async function tick() {
 /** El script del navegador con sus textos, su idioma, los formateadores y el intervalo de refresco. */
 export function clientScript(labels, lang, refreshMs) {
   return [`const L = ${JSON.stringify(labels)};`, `const LANG = ${JSON.stringify(lang)};`,
-    durationText.toString(), tokensText.toString(), agoText.toString(), CLIENT, `tick(); setInterval(tick, ${refreshMs});`].join('\n');
+    durationText.toString(), tokensText.toString(), agoText.toString(), EVALS_CLIENT, CLIENT, `tick(); setInterval(tick, ${refreshMs});`].join('\n');
 }

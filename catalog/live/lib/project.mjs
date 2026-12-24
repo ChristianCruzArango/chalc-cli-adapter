@@ -6,7 +6,7 @@
 // El tablero corre como proceso aparte, sin el entorno del agente: el idioma que se eligió al equipar está aquí,
 // y `gate.json` puede dejarlo vacío («el de la interfaz»). Un archivo ausente o roto no rompe nada: '' y ''.
 
-import { readFile } from 'node:fs/promises';
+import { readSafeFile } from '../../evals/lib/fsutil.mjs';
 import { join } from 'node:path';
 
 export const PROJECT_REL = '.chalc.json';
@@ -16,7 +16,7 @@ const text = (value) => (typeof value === 'string' ? value : '');
 /** `{ target, lang }` del proyecto en `root`; '' en lo que no se sepa. */
 export async function readProject(root) {
   try {
-    const data = JSON.parse(await readFile(join(root, PROJECT_REL), 'utf8'));
+    const data = JSON.parse((await readSafeFile(root, join(root, PROJECT_REL), 1024 * 1024)).text);
     return { target: text(data?.target), lang: text(data?.lang) };
   } catch { return { target: '', lang: '' }; }
 }

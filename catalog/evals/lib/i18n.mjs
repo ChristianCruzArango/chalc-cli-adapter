@@ -3,9 +3,13 @@
 //
 // Este archivo lo emite chalc dentro de `.chalc/evals/lib/`. No edites aquí: se regenera al equipar el repo.
 
+import { CREATE_MESSAGES } from './i18n-create.mjs';
+import { DATASET_MESSAGES } from './i18n-datasets.mjs';
+import { TOOL_MESSAGES } from './i18n-tools.mjs';
+
 export const MESSAGES = {
   es: {
-    usage: 'Uso: node .chalc/evals.mjs list | prepare <caso> --out <carpeta> | score <caso> --dir <carpeta> [--label <etiqueta>] | compare',
+    usage: 'Uso: node .chalc/evals.mjs list | prepare <caso> --out <carpeta> | score <caso> --dir <carpeta> [--label <etiqueta>] | compare | inventory [--json] | assistants | relevance --include|--exclude <id> | lint | new <id> | author <id> [--context <ruta>]… [--assistant <id>] [--provider] [--yes] | create <id> --case <nombre> --prompt <texto> --expect <texto>… [--expected <texto>] | accept <id> <n> [--case <nombre>]… | run <archivo.eval> [--candidate <n>] [--assistant <id>] [--provider] [--yes] | improve <id> [--ai [--run <runId>] [--assistant <id>] [--provider] [--yes]] | queries <id> [--assistant <id>] [--provider] [--yes] | optimize <id> --queries <n> [--iterations k] [--assistant <id>] [--provider] [--yes] | apply <id> <n> [--yes [--force]] | split <id> <caso> train|test | candidate <id> <n> [--assistant <id>] [--provider] [--yes] | check-refs <archivo.eval> [--assistant <id>] [--provider] [--yes] | label <runId> <caso> <n.º de expectativa> yes|no [--variant with|without] [--note <texto>] | import-sessions <id> [--assistant claude|codex] [--since AAAA-MM-DD] [--limit n] | import-accept <id> <n> [<k> good|bad|discard --to train|test|dev [--case <nombre>] --expect <texto>… [--prompt <texto>] [--note <texto>]] | session prepare <archivo.eval> --out <carpeta> [--yes] | session score <archivo.eval> --dir <carpeta> [--yes]',
     unknownCase: (id) => `No hay ningún caso «${id}». Míralos con: node .chalc/evals.mjs list`,
     notEmpty: (dir) => `La carpeta ${dir} ya tiene contenido: un caso se prepara en una carpeta nueva o vacía.`,
     prepared: (id, dir) => `Caso ${id} preparado en ${dir}. Corre ahí al rol o al modelo que quieres evaluar con el encargo de TASK.md, y después: node .chalc/evals.mjs score ${id} --dir ${dir} --label "<qué evalúas>"`,
@@ -14,13 +18,150 @@ export const MESSAGES = {
     total: 'Total',
     skippedNote: (count) => `${count} comprobación(es) omitida(s): no cuentan ni a favor ni en contra.`,
     savedIn: 'Corrida guardada en .chalc/evals-out/results.jsonl',
+    resultsUnsafe: 'No se pudo guardar en .chalc/evals-out/results.jsonl: la carpeta o el archivo no es una ruta regular dentro del proyecto.',
     noRuns: 'Todavía no hay ninguna corrida puntuada.',
     noLabel: '(sin etiqueta)',
     columns: { label: 'etiqueta', case: 'caso', runs: 'corridas', average: 'media' },
-    statuses: { pass: 'cumple', fail: 'no cumple', skipped: 'omitida' }
+    statuses: { pass: 'cumple', fail: 'no cumple', skipped: 'omitida' },
+    inventoryEmpty: 'No se encontraron personalizaciones en este proyecto.',
+    inventoryRelevant: 'Relevantes (para evaluar):',
+    inventoryGeneric: 'No relevantes (catálogo o excluidas):',
+    noEvals: 'sin evals',
+    evalsCount: (count) => (count === 1 ? '1 eval' : `${count} evals`),
+    lastRun: (percent) => `última corrida: ${percent} %`,
+    unknownItem: (id) => `No existe ningún elemento «${id}» en el inventario.`,
+    ambiguousItem: (id, candidates) => `El elemento «${id}» es ambiguo; indica tipo e id (${candidates.join(', ')}).`,
+    relevanceInvalid: 'evals/relevance.json existe pero no es válido; corrígelo o bórralo antes de actualizarlo.',
+    relevanceIgnored: 'Aviso: evals/relevance.json no es válido; se ignoran sus decisiones.',
+    relevanceUnsafe: 'evals/relevance.json o evals/ no es una ruta regular dentro del proyecto; se ignora por seguridad.',
+    relevanceUpdated: (action, id) => (action === 'include'
+      ? `Elemento «${id}» incluido en evals/relevance.json.`
+      : `Elemento «${id}» excluido en evals/relevance.json.`),
+    kinds: {
+      skill: 'skill',
+      agent: 'agente',
+      command: 'comando',
+      hook: 'hook',
+      instructions: 'instrucciones',
+      mcp: 'MCP'
+    },
+    reasons: {
+      'catalog-generic': 'viene del catálogo de chalc sin cambios',
+      'catalog-modified': 'viene del catálogo de chalc pero fue modificado',
+      'instructions-managed': 'solo contiene el bloque gestionado por chalc',
+      'instructions-own': 'contiene instrucciones propias del proyecto',
+      'managed-command': 'comando gestionado por chalc',
+      'managed-hook': 'hook gestionado por chalc',
+      'mcp-node-local': 'servidor MCP local propio del proyecto',
+      'override-exclude': 'excluido en evals/relevance.json',
+      'override-include': 'incluido en evals/relevance.json',
+      own: 'propio del proyecto'
+    },
+    lintOk: (count) => (count === 0 ? 'No hay archivos de eval en evals/.' : count === 1 ? '1 eval válida.' : `${count} evals válidas.`),
+    lintLine: (line) => `línea ${line}`,
+    lintError: (file, where, reason) => (where ? `${file} (${where}): ${reason}` : `${file}: ${reason}`),
+    lintCodes: {
+      'tab-indent': 'sangría con tabuladores no permitida',
+      unsupported: 'construcción YAML no soportada',
+      'duplicate-key': 'clave repetida',
+      'forbidden-key': 'clave prohibida',
+      'too-deep': 'anidamiento excesivo',
+      'bad-indent': 'sangría inválida',
+      'bad-quote': 'cadena entre comillas inválida',
+      'invalid-json': 'JSON inválido',
+      'too-large': 'archivo demasiado grande (límite 1 MiB)',
+      unsafe: 'ruta o archivo no seguro',
+      'unknown-field': 'campo desconocido',
+      'missing-field': 'falta un campo obligatorio',
+      'invalid-value': 'valor inválido',
+      'unknown-check-kind': 'tipo de comprobación desconocido',
+      'duplicate-check-id': 'identificador de comprobación repetido',
+      'invalid-regex': 'expresión regular inválida',
+      'path-outside': 'la ruta sale del proyecto'
+    },
+    authorPlan: (id, calls = 2) => `${calls === 1 ? '1 llamada a la IA (redactar)' : '2 llamadas a la IA (elegir contexto + redactar)'} para proponer evals de «${id}». Se enviarán los archivos del elemento, la estructura del proyecto y los archivos de contexto.`,
+    ...CREATE_MESSAGES.es,
+    datasets: DATASET_MESSAGES.es,
+    tools: TOOL_MESSAGES.es,
+    improvePlan: (id, run) => `1 llamada para editar una copia de «${id}» según los fallos y respuestas de ${run}.`,
+    queriesPlan: id => `1 llamada para proponer consultas de activación de «${id}» a partir de sus archivos.`,
+    optimizePlan: (id, p) => `${id} · Hasta ${p.runs} ejecuciones (${p.queryCount} consultas × ${p.runsPerQuery} intentos × ${p.rewrites + 1} versiones) y ${p.rewrites} ${p.rewrites === 1 ? 'reescritura' : 'reescrituras'}.`,
+    queryReview: (id, n) => `Revisa qué consultas deben activar la skill (✔) y cuáles no (✖). Consulta el plan con node .chalc/evals.mjs optimize ${id} --queries ${n}.`,
+    noGain: 'Se conserva la descripción original. Ninguna alternativa mejoró la tasa de prueba.',
+    aiCandidate: n => `Candidato ${n} creado. Prueba con run <archivo.eval> --candidate ${n} y revisa el diff con apply <id> ${n}.`,
+    aiWaiting: minutes => `Pidiendo a la IA… puede tardar hasta ${minutes} min.`,
+    aiOptimizing: (query, rewrite) => `Pidiendo a la IA… puede tardar hasta ${query} min por consulta y ${rewrite} min por reescritura.`,
+    proposalErrors: {
+      'judge-timeout': 'La IA no respondió en {minutes} min. No se guardó nada; vuelve a intentarlo.',
+      cancelled: 'Solicitud a la IA cancelada.',
+      'provider-key': 'El proveedor de IA rechazó la key. Revísala con: chalc config-ia',
+      'provider-credit': 'El proveedor de IA dice que no hay saldo suficiente.',
+      'provider-limit': 'El proveedor de IA está limitando las peticiones. Espera un momento y vuelve a intentarlo.',
+      'provider-network': 'No se pudo conectar con el proveedor de IA, o intentó redirigir la petición. No se siguió la redirección.',
+      'provider-too-large': 'La respuesta del proveedor de IA supera el límite de tamaño.',
+      'provider-truncated': 'El proveedor de IA cortó la respuesta por longitud. Prueba con otro modelo.',
+      'provider-reply': 'El proveedor de IA no devolvió un texto legible.',
+      'provider-error': 'El proveedor de IA devolvió un error.',
+      'no-run': 'No hay una corrida terminada de este elemento para esa selección.',
+      'test-run': 'Esa corrida es de un caso de prueba. Para mejorar se usan solo los casos de mejora: así los de prueba dicen si la mejora generaliza.',
+      'no-train-run': 'No hay ninguna corrida de casos de mejora con fallos. Corre antes un caso de mejora (split: train) de este elemento.',
+      'skill-only': 'La optimización de activación solo está disponible para skills.',
+      'invalid-context': 'Un archivo de contexto no se puede enviar: debe ser un archivo de texto del proyecto que no sea un secreto ni esté ignorado por git.',
+      'invalid-count': 'Elige entre 1 y 10 iteraciones.',
+      'invalid-queries': 'Se necesitan 8–10 consultas únicas de cada clase, de hasta 500 caracteres.',
+      'invalid-description': 'Revisa la descripción en SKILL.md. La nueva debe ocupar una línea de hasta 1024 caracteres.',
+      unmeasurable: 'El asistente no informó del uso de skills en las consultas de prueba.',
+      'env-error': 'Falló el asistente. Comprueba la instalación y la sesión del asistente equipado.',
+      'no-proposal': 'No se encontró una propuesta legible para ese elemento y número.',
+      'invalid-case': 'La propuesta contiene un caso inválido o el nombre solicitado no existe.',
+      'unsafe-path': 'La propuesta usa una ruta no segura o no se pudo escribir en el proyecto.',
+      'too-large': 'La propuesta supera los límites de tamaño o cantidad de archivos.',
+      'names-target': 'El encargo nombra la skill y no permite medir su activación espontánea.',
+      'command-not-allowed': 'La propuesta contiene comandos de ejecución o preparación prohibidos.',
+      unparseable: 'El asistente no devolvió un objeto JSON válido.',
+      limit: 'El elemento ya tiene 20 propuestas.'
+    },
+    draftWritten: (rel) => `Borrador escrito: ${rel}`,
+    draftKept: (rel) => `Borrador conservado (ya existía): ${rel}`,
+    draftNotRelevant: (id) => `El elemento «${id}» no es relevante; inclúyelo antes con \`relevance --include ${id}\`.`,
+    draftUnsafe: 'No se pudo escribir en evals/: la carpeta o el destino no es una ruta regular dentro del proyecto.',
+    draftFailed: (reason) => (reason ? `No se pudo generar el borrador: ${reason}` : 'No se pudo generar el borrador.'),
+    planHeader: (assistant, model) => (model ? `Plan de ejecución — asistente: ${assistant} (modelo: ${model})` : `Plan de ejecución — asistente: ${assistant}`),
+    planCounts: (evals, cases, trials, runs, withBaseline) => `Evals: ${evals} · Casos: ${cases} · Intentos: ${trials} · Ejecuciones: ${runs}${withBaseline ? ' (incluye línea base)' : ''}`,
+    runSummary: {
+      permitted: 'La IA podrá ejecutar:', unsupportedAllow: 'Este asistente no admite allow. No se concederán estos permisos:',
+      aiCost: 'Coste de IA', atLeast: 'al menos',
+      met: 'Expectativas cumplidas', with: 'con', without: 'sin', percent: ' %',
+      contribution: 'la personalización aporta', point: 'punto', points: 'puntos',
+      failures: 'Expectativas fallidas con la personalización'
+    },
+    planCost: (cost) => `Coste estimado: ${cost}`,
+    planJudge: (count) => (count === 1 ? 'Juez IA: 1 llamada adicional al asistente.' : `Juez IA: ${count} llamadas adicionales al asistente.`),
+    costUnknown: 'desconocido',
+    planCandidate: (n) => `Se evaluará el candidato ${n} en una copia temporal.`,
+    candidateCreated: (dir, n) => `Edita el candidato en ${dir}. Para evaluarlo, usa run <archivo.eval> --candidate ${n}.`,
+    candidateLimit: 'Este elemento ya tiene cinco candidatos.',
+    candidateUnsafe: 'No se pudo leer o escribir el candidato. Comprueba el número, las rutas, los enlaces y el tamaño de los archivos.',
+    candidateLinkOutside: 'No se pudo usar el elemento porque es un enlace que apunta fuera del proyecto. Solo se admiten enlaces cuyo destino queda dentro del proyecto.',
+    candidateStatuses: { added: 'Añadido', modified: 'Modificado', removed: 'Eliminado' },
+    candidateUnchanged: 'El candidato coincide con el original.',
+    applyNeedsYes: 'Para aplicar los cambios al original, repite el comando con --yes.',
+    candidateApplied: (n, count) => `Candidato ${n} aplicado. Archivos modificados, añadidos o eliminados en total — ${count}.`,
+    candidateRate: (percent) => `${percent} %`,
+    candidateDelta: (points) => `${points > 0 ? '+' : ''}${points} puntos porcentuales`,
+    candidateComparison: (before, after, delta) => `Antes ${before} · Después ${after} · Diferencia ${delta}`,
+    planHooksWarning: 'Aviso: los hooks y servidores MCP del proyecto se ejecutan dentro de la copia temporal.',
+    planConfirm: 'Para ejecutar de verdad, repite el comando añadiendo --yes.',
+    useSessionMode: 'El asistente equipado no está disponible en modo no interactivo; usa el modo sesión: node .chalc/evals.mjs session prepare <archivo.eval> --out <carpeta>',
+    runDone: (id, status, passRate, cost = 'desconocido') =>
+      `Corrida ${id} (${status}) — tasa de acierto: ${passRate === null ? 'desconocido' : Math.round(passRate * 100) + ' %'}\nCoste de IA: ${cost}`,
+    sessionNeedsYes: 'Revisa estos comandos de la eval. Si los apruebas, repite esta operación con --yes.',
+    sessionPrepared: (count, dir) => `Sesión preparada (${count} caso(s)) en ${dir}. Trabaja cada caso con su TASK.md y luego puntúa con: session score <archivo.eval> --dir ${dir}`,
+    sessionScored: (id, passRate) => (passRate === null ? `Sesión puntuada en ${id} — tasa de acierto: desconocido` : `Sesión puntuada en ${id} — tasa de acierto: ${Math.round(passRate * 100)} %`),
+    sessionFailed: (reason) => (reason ? `Error en modo sesión: ${reason}` : 'Error en modo sesión.')
   },
   en: {
-    usage: 'Usage: node .chalc/evals.mjs list | prepare <case> --out <folder> | score <case> --dir <folder> [--label <label>] | compare',
+    usage: 'Usage: node .chalc/evals.mjs list | prepare <case> --out <folder> | score <case> --dir <folder> [--label <label>] | compare | inventory [--json] | assistants | relevance --include|--exclude <id> | lint | new <id> | author <id> [--context <path>]… [--assistant <id>] [--provider] [--yes] | create <id> --case <name> --prompt <text> --expect <text>… [--expected <text>] | accept <id> <n> [--case <name>]… | run <eval-file> [--candidate <n>] [--assistant <id>] [--provider] [--yes] | improve <id> [--ai [--run <runId>] [--assistant <id>] [--provider] [--yes]] | queries <id> [--assistant <id>] [--provider] [--yes] | optimize <id> --queries <n> [--iterations k] [--assistant <id>] [--provider] [--yes] | apply <id> <n> [--yes [--force]] | split <id> <case> train|test | candidate <id> <n> [--assistant <id>] [--provider] [--yes] | check-refs <eval-file> [--assistant <id>] [--provider] [--yes] | label <runId> <case> <expectation number> yes|no [--variant with|without] [--note <text>] | import-sessions <id> [--assistant claude|codex] [--since YYYY-MM-DD] [--limit n] | import-accept <id> <n> [<k> good|bad|discard --to train|test|dev [--case <name>] --expect <text>… [--prompt <text>] [--note <text>]] | session prepare <eval-file> --out <folder> [--yes] | session score <eval-file> --dir <folder> [--yes]',
     unknownCase: (id) => `There is no case "${id}". See them with: node .chalc/evals.mjs list`,
     notEmpty: (dir) => `The folder ${dir} already has content: a case is prepared in a new or empty folder.`,
     prepared: (id, dir) => `Case ${id} prepared in ${dir}. Run there the role or model you want to evaluate with the task in TASK.md, and then: node .chalc/evals.mjs score ${id} --dir ${dir} --label "<what you evaluate>"`,
@@ -29,12 +170,168 @@ export const MESSAGES = {
     total: 'Total',
     skippedNote: (count) => `${count} check(s) skipped: they count neither for nor against.`,
     savedIn: 'Run saved in .chalc/evals-out/results.jsonl',
+    resultsUnsafe: 'Could not save to .chalc/evals-out/results.jsonl: the folder or file is not a regular path inside the project.',
     noRuns: 'No run has been scored yet.',
     noLabel: '(no label)',
     columns: { label: 'label', case: 'case', runs: 'runs', average: 'average' },
-    statuses: { pass: 'pass', fail: 'fail', skipped: 'skipped' }
+    statuses: { pass: 'pass', fail: 'fail', skipped: 'skipped' },
+    inventoryEmpty: 'No customizations were found in this project.',
+    inventoryRelevant: 'Relevant (to evaluate):',
+    inventoryGeneric: 'Not relevant (catalog or excluded):',
+    noEvals: 'no evals',
+    evalsCount: (count) => (count === 1 ? '1 eval' : `${count} evals`),
+    lastRun: (percent) => `last run: ${percent}%`,
+    unknownItem: (id) => `There is no item "${id}" in the inventory.`,
+    ambiguousItem: (id, candidates) => `Item "${id}" is ambiguous; specify kind and id (${candidates.join(', ')}).`,
+    relevanceInvalid: 'evals/relevance.json exists but is invalid; fix or remove it before updating it.',
+    relevanceIgnored: 'Warning: evals/relevance.json is invalid; its decisions are being ignored.',
+    relevanceUnsafe: 'evals/relevance.json or evals/ is not a regular path inside the project; ignored for safety.',
+    relevanceUpdated: (action, id) => (action === 'include'
+      ? `Item "${id}" included in evals/relevance.json.`
+      : `Item "${id}" excluded in evals/relevance.json.`),
+    kinds: {
+      skill: 'skill',
+      agent: 'agent',
+      command: 'command',
+      hook: 'hook',
+      instructions: 'instructions',
+      mcp: 'MCP'
+    },
+    reasons: {
+      'catalog-generic': 'comes from the chalc catalog unchanged',
+      'catalog-modified': 'comes from the chalc catalog and was modified',
+      'instructions-managed': 'only contains the chalc-managed block',
+      'instructions-own': 'contains project-specific instructions',
+      'managed-command': 'command managed by chalc',
+      'managed-hook': 'hook managed by chalc',
+      'mcp-node-local': 'project-owned local MCP server',
+      'override-exclude': 'excluded in evals/relevance.json',
+      'override-include': 'included in evals/relevance.json',
+      own: 'owned by the project'
+    },
+    lintOk: (count) => (count === 0 ? 'No eval files found in evals/.' : count === 1 ? '1 eval valid.' : `${count} evals valid.`),
+    lintLine: (line) => `line ${line}`,
+    lintError: (file, where, reason) => (where ? `${file} (${where}): ${reason}` : `${file}: ${reason}`),
+    lintCodes: {
+      'tab-indent': 'tab indentation is not allowed',
+      unsupported: 'unsupported YAML construct',
+      'duplicate-key': 'duplicate key',
+      'forbidden-key': 'forbidden key',
+      'too-deep': 'nesting too deep',
+      'bad-indent': 'invalid indentation',
+      'bad-quote': 'invalid quoted string',
+      'invalid-json': 'invalid JSON',
+      'too-large': 'file too large (1 MiB limit)',
+      unsafe: 'unsafe file or path',
+      'unknown-field': 'unknown field',
+      'missing-field': 'missing required field',
+      'invalid-value': 'invalid value',
+      'unknown-check-kind': 'unknown check kind',
+      'duplicate-check-id': 'duplicate check id',
+      'invalid-regex': 'invalid regular expression',
+      'path-outside': 'path escapes the project'
+    },
+    authorPlan: (id, calls = 2) => `${calls === 1 ? '1 AI call (draft)' : '2 AI calls (choose context + draft)'} to propose evals for "${id}". The assistant will receive the item’s files, the project structure and the context files.`,
+    ...CREATE_MESSAGES.en,
+    datasets: DATASET_MESSAGES.en,
+    tools: TOOL_MESSAGES.en,
+    improvePlan: (id, run) => `1 call to edit a copy of "${id}" using the failures and responses from ${run}.`,
+    queriesPlan: id => `1 call to propose activation queries for "${id}" based on its files.`,
+    optimizePlan: (id, p) => `${id} · Up to ${p.runs} runs (${p.queryCount} queries × ${p.runsPerQuery} attempts × ${p.rewrites + 1} versions) and ${p.rewrites} ${p.rewrites === 1 ? 'rewrite' : 'rewrites'}.`,
+    queryReview: (id, n) => `Review which queries should activate the skill (✔) and which should not (✖). Preview with node .chalc/evals.mjs optimize ${id} --queries ${n}.`,
+    noGain: 'Kept the original description. No alternative improved the test score.',
+    aiCandidate: n => `Created candidate ${n}. Test with run <eval-file> --candidate ${n} and review the diff with apply <id> ${n}.`,
+    aiWaiting: minutes => `Asking the AI… this may take up to ${minutes} min.`,
+    aiOptimizing: (query, rewrite) => `Asking the AI… each query may take up to ${query} min and each rewrite up to ${rewrite} min.`,
+    proposalErrors: {
+      'judge-timeout': 'The AI did not respond within {minutes} min. Nothing was saved. Try again.',
+      cancelled: 'AI request cancelled.',
+      'provider-key': 'The AI provider rejected the key. Check it with: chalc config-ia',
+      'provider-credit': 'The AI provider reports insufficient credit.',
+      'provider-limit': 'The AI provider is rate limiting requests. Wait a moment and try again.',
+      'provider-network': 'Could not connect to the AI provider, or it tried to redirect the request. The redirect was not followed.',
+      'provider-too-large': 'The AI provider response exceeds the size limit.',
+      'provider-truncated': 'The AI provider cut the response short. Try another model.',
+      'provider-reply': 'The AI provider did not return readable text.',
+      'provider-error': 'The AI provider returned an error.',
+      'no-run': 'No completed run matches this item and selection.',
+      'test-run': 'That run belongs to a test case. Improvements use improvement cases only, so test cases can tell whether the improvement generalizes.',
+      'no-train-run': 'No run of an improvement case has failures. Run an improvement case (split: train) for this item first.',
+      'skill-only': 'Only skills support activation optimization.',
+      'invalid-context': 'A context file cannot be sent: it must be a project text file that is neither a secret nor ignored by git.',
+      'invalid-count': 'Choose between 1 and 10 iterations.',
+      'invalid-queries': 'Provide 8–10 unique queries per class, each up to 500 characters.',
+      'invalid-description': 'Check the description in SKILL.md. The new one must fit on one line of up to 1024 characters.',
+      unmeasurable: 'The assistant did not report skill usage for the test queries.',
+      'env-error': 'Assistant failed. Check the equipped assistant’s installation and sign-in.',
+      'no-proposal': 'No readable proposal was found for this item and number.',
+      'invalid-case': 'The proposal contains an invalid case or the selected name does not exist.',
+      'unsafe-path': 'The proposal uses an unsafe path or the project could not be written.',
+      'too-large': 'The proposal exceeds the size or file count limits.',
+      'names-target': 'The task names the skill, preventing a test of spontaneous activation.',
+      'command-not-allowed': 'The proposal contains prohibited setup or check commands.',
+      unparseable: 'The assistant did not return a valid JSON object.',
+      limit: 'This item already has 20 proposals.'
+    },
+    draftWritten: (rel) => `Draft written: ${rel}`,
+    draftKept: (rel) => `Draft kept (already exists): ${rel}`,
+    draftNotRelevant: (id) => `Item "${id}" is not relevant; include it first with \`relevance --include ${id}\`.`,
+    draftUnsafe: 'Could not write in evals/: the folder or target is not a regular path inside the project.',
+    draftFailed: (reason) => (reason ? `Could not generate the draft: ${reason}` : 'Could not generate the draft.'),
+    planHeader: (assistant, model) => (model ? `Execution plan — assistant: ${assistant} (model: ${model})` : `Execution plan — assistant: ${assistant}`),
+    planCounts: (evals, cases, trials, runs, withBaseline) => `Evals: ${evals} · Cases: ${cases} · Trials: ${trials} · Runs: ${runs}${withBaseline ? ' (includes baseline)' : ''}`,
+    runSummary: {
+      permitted: 'The AI can run:', unsupportedAllow: 'This assistant does not support allow. These permissions will not be granted:',
+      aiCost: 'AI cost', atLeast: 'at least',
+      met: 'Expectations met', with: 'with', without: 'without', percent: '%',
+      contribution: 'the customization contributes', point: 'point', points: 'points',
+      failures: 'Unmet expectations with the customization'
+    },
+    planCost: (cost) => `Estimated cost: ${cost}`,
+    planJudge: (count) => (count === 1 ? 'AI judge: 1 additional assistant call.' : `AI judge: ${count} additional assistant calls.`),
+    costUnknown: 'unknown',
+    planCandidate: (n) => `Candidate ${n} will be evaluated in a temporary copy.`,
+    candidateCreated: (dir, n) => `Edit the candidate in ${dir}. To evaluate it, use run <eval-file> --candidate ${n}.`,
+    candidateLimit: 'This item already has five candidates.',
+    candidateUnsafe: 'Could not read or write the candidate. Check the number, paths, links and file sizes.',
+    candidateLinkOutside: 'Could not use the item because it is a link that points outside the project. Only links whose target stays inside the project are accepted.',
+    candidateStatuses: { added: 'Added', modified: 'Modified', removed: 'Removed' },
+    candidateUnchanged: 'The candidate matches the original.',
+    applyNeedsYes: 'To apply the changes to the original, repeat the command with --yes.',
+    candidateApplied: (n, count) => `Applied candidate ${n}. Total files changed, added or removed — ${count}.`,
+    candidateRate: (percent) => `${percent}%`,
+    candidateDelta: (points) => `${points > 0 ? '+' : ''}${points} percentage points`,
+    candidateComparison: (before, after, delta) => `Before ${before} · After ${after} · Difference ${delta}`,
+    planHooksWarning: 'Warning: project hooks and MCP servers execute inside the temporary copy.',
+    planConfirm: 'To run for real, repeat the command adding --yes.',
+    useSessionMode: 'The equipped assistant is not available in non-interactive mode; use session mode: node .chalc/evals.mjs session prepare <eval-file> --out <folder>',
+    runDone: (id, status, passRate, cost = 'unknown') =>
+      `Run ${id} (${status}) — pass rate: ${passRate === null ? 'unknown' : Math.round(passRate * 100) + '%'}\nAI cost: ${cost}`,
+    sessionNeedsYes: 'Review these eval commands. If you approve them, repeat this step with --yes.',
+    sessionPrepared: (count, dir) => `Session prepared (${count} case(s)) in ${dir}. Work each case using its TASK.md and then score with: session score <eval-file> --dir ${dir}`,
+    sessionScored: (id, passRate) => (passRate === null ? `Session scored in ${id} — pass rate: unknown` : `Session scored in ${id} — pass rate: ${Math.round(passRate * 100)}%`),
+    sessionFailed: (reason) => (reason ? `Session mode error: ${reason}` : 'Session mode error.')
   }
 };
 
 /** Los textos de `lang`; un idioma desconocido cae al inglés. */
 export const textOf = (lang) => MESSAGES[lang] || MESSAGES.en;
+
+// R35a: la terminal y el tablero comparten el formato. El detalle llega saneado como texto.
+export function formatAIError(errors, detail, timeoutMs) {
+  if (detail === 'cancelled') return errors.cancelled;
+  if (typeof detail === 'string' && detail.startsWith('provider-')) {
+    return Object.hasOwn(errors, detail) ? errors[detail] : errors['provider-error'] + ' (' + detail + ')';
+  }
+  if (detail === 'judge-timeout' && Number.isFinite(timeoutMs) && timeoutMs > 0) {
+    return errors['judge-timeout'].replace('{minutes}', Math.ceil(timeoutMs / 60_000));
+  }
+  return errors['env-error'] + (detail ? ' (' + detail + ')' : '');
+}
+
+// R40: el enlace que sale del proyecto tiene su propio texto. Los demás motivos comparten el genérico.
+export function candidateError(messages, result) {
+  if (result?.reason === 'limit') return messages.candidateLimit;
+  const outside = result?.reason === 'unsafe' && result.cause === 'link-outside';
+  return outside ? messages.candidateLinkOutside : messages.candidateUnsafe;
+}

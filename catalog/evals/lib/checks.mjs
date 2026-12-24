@@ -11,6 +11,7 @@ import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { childEnv } from './childenv.mjs';
 import { contractOf } from '../../design/lib/contract.mjs';
 import { evaluate } from '../../design/lib/evaluate.mjs';
 import { launchBrowser } from '../../design/lib/launch.mjs';
@@ -43,15 +44,13 @@ async function matching(ctx, check, wanted) {
   return new RegExp(check.pattern, check.flags || '').test(text) === wanted ? pass() : fail(check.file);
 }
 
-// El entorno del comando, sin lo que deja un corredor de tests que esté por encima: un `node --test` lanzado
+// Con `childEnv`: sin la key del proveedor (R53) ni lo que deja un corredor de tests que esté por encima: un `node --test` lanzado
 // desde dentro de otro hereda `NODE_TEST_CONTEXT` y deja de comportarse como una corrida normal. La puntuación
-// no puede depender de quién la lance. (En Windows las variables no distinguen mayúsculas.)
-const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => name.toUpperCase() !== 'NODE_TEST_CONTEXT'));
-
+// no puede depender de quién la lance.
 // Corre el comando del caso en su carpeta, con plazo. El comando lo trae el catálogo, no quien se evalúa.
 function command(ctx, check) {
   return new Promise((done) => {
-    const child = spawn(check.run, { cwd: ctx.dir, shell: true, windowsHide: true, stdio: 'ignore', env: cleanEnv() });
+    const child = spawn(check.run, { cwd: ctx.dir, shell: true, windowsHide: true, stdio: 'ignore', env: childEnv() });
     const timer = setTimeout(() => { child.kill(); done(fail('timeout')); }, check.timeoutMs || DEFAULT_TIMEOUT_MS);
     const finish = (code) => { clearTimeout(timer); done(code === (check.exit ?? 0) ? pass() : fail(`exit ${code}`)); };
     child.on('error', () => finish(127));
@@ -90,7 +89,7 @@ export async function runChecks({ dir, files, checks, launch }) {
   const ctx = { dir, files, launch: launch || launchBrowser };
   const results = [];
   for (const check of checks) {
-    const run = KINDS[check.kind];
+    const run = Object.hasOwn(KINDS, check.kind) ? KINDS[check.kind] : null;
     const outcome = run ? await run(ctx, check) : skipped('unknown-kind');
     results.push({ id: check.id, kind: check.kind, points: check.points, earned: outcome.status === 'pass' ? check.points : 0, ...outcome });
   }

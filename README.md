@@ -6,12 +6,12 @@ Chalc is a local CLI for **creating new projects** (`chalc init`) and **equippin
 
 The equip flow (`chalc`) doesn't call AI models: it reads project signals (`package.json`, root files, globs), applies catalog rules, and writes the files the chosen target needs (Claude Code, Codex CLI, Antigravity, Cursor, or GitHub Copilot).
 
-AI is **opt-in** and used only in three commands, always with the API key configured by the user:
+AI is **opt-in**. These commands use the provider you configure.
 - **`chalc init`** — the AI *suggests* an architecture calibrated to your proposal (an ally, not an oracle; you decide).
 - **`chalc spec-ia`** — turns a user story or document into SDD files (`spec.md`, `plan.md`, `tasks.md`).
 - **`chalc qa --agent`** — verifies each `R#` requirement against the live app.
 
-If you don't use those commands, Chalc needs no AI provider or tokens. AI calls use **CCR** (reversible compression) to save tokens and are provider-agnostic (OpenRouter, Anthropic, OpenAI, Gemini, or Ollama). And **whenever the AI is consulted, Chalc shows how many tokens it used** (input/output/total and number of calls), so you know the cost.
+Chalc uses **CCR** (reversible compression) to save tokens and reports usage for its provider calls (OpenRouter, Anthropic, OpenAI, Gemini, or Ollama). Project evals use the assistant you equipped, with its own credentials, or another installed one you choose; your provider can write and grade. Only an approved run launches it, and the cost may be unknown.
 
 ## The idea in one sentence
 
@@ -36,11 +36,12 @@ This way, an Angular project can receive its Angular skills, a NestJS one its ba
 | `chalc verify [path]` | Verifies a project: completeness (folders/README, architecture.md, specs/) + **architecture boundaries** (layers) | no |
 | `node .chalc/gate.mjs` | **Quality gate** of an equipped repo: tests + mutation + static checks; evidence in `.chalc/gate.md`. Not a chalc command — it runs in the repo, with or without chalc | no |
 | `node .chalc/memory.mjs` | **Project memory**: searches what was learned (`search`, `get`, `concepts`) and captures it when each task closes (`capture`). Not a chalc command — it runs in the repo | no |
-| `node .chalc/live.mjs` | **Live board** of an equipped repo: starts a local page in the background (read-only, `127.0.0.1`) with the task in progress, the gate (and why), each role, what is missing, the tokens and time per task and each agent's activity, and prints its URL. It shuts itself down. Not a chalc command — it runs in the repo | no |
+| `node .chalc/live.mjs` | Opens the **live board** on `127.0.0.1` and prints its URL. Track tasks, the gate, roles, tokens and time per task, and manage project evals. | only for approved eval runs |
 | `node .chalc/team.mjs` | **Team state** of an equipped repo: records what each role does and shows where each spec stands (`status`, `report --feature`, `block --spec`). Not a chalc command — it runs in the repo | no |
 | `node .chalc/design.mjs` | **Design contract** of an equipped repo: measures an interface in the system browser (`measure <url…>`), evaluates measurements against the contract (`check`) and leaves the screenshot gallery. Not a chalc command — it runs in the repo | no |
 | `node .chalc/probe.mjs` | **API, CLI and interface probes** of a spec (`run --spec <folder>`): requests, commands and browser flows against what is running, with what is expected. Not a chalc command — it runs in the repo | no |
 | `node .chalc/evals.mjs` | **Active evals**: trap cases that are prepared and scored without a judge (`list`, `prepare`, `score`, `compare`). Not a chalc command — it runs in the repo | no |
+| `/chalc-evals` or `node .chalc/evals.mjs inventory` | Create and review evals, diagnose failures and test improvements in `chalc-live`. | only for approved AI steps |
 | `node .chalc/next.mjs` | **Flow advisor** of an equipped repo: tells you the ONE next action of the task cycle, reading the repo's real state. Read-only. Not a chalc command — it runs in the repo, with or without chalc | no |
 | `chalc doctor` | Validates the catalog (rules, skills, MCP, methods, targets) | no |
 | `chalc configure` | Manages the catalog (rules/skills/MCP) via menu | no |
@@ -1273,8 +1274,8 @@ once and charges it to the task in progress. What happened with no task in progr
 added to the total and shown apart. If you enable the hook in the middle of a session, what came before in
 that session falls on the task in progress.
 
-It is not an agent: it spends no tokens, only reads the repo, and shows the same as the advisor because it
-uses the same reading. It listens on `127.0.0.1` only, checks the `Host` header, is read-only and shuts
+Viewing the board uses no tokens. The **Evals** tab also lets you create drafts, validate them, approve
+runs and apply changes after reviewing the diff. The board listens only on `127.0.0.1`, checks the `Host` header and shuts
 down after 15 minutes with nobody looking (`--idle <minutes>` changes it). The activity log keeps who, what
 and where, never content, with secrets redacted. Its files (`.chalc/live.json`, `.chalc/activity.jsonl`,
 `.chalc/usage.json`) belong to the machine and the session: the `.gitignore` that `chalc init` creates keeps
@@ -1630,6 +1631,220 @@ node .chalc/evals.mjs compare                                           # per la
 
 Honest limit: the cases are few and small; they catch a role that falls into known traps, they do not measure general
 quality. One run is one sample: comparing takes several per label.
+
+### Evals for project customizations
+
+Open **Evals** in `chalc-live` to see how many of your customizations were detected, how many are generic and
+which already have evals. Select **Create evals with AI** or start with **`/chalc-evals`** (`$chalc-evals` in Codex).
+Equipping creates `evals/README.md` once. Use `relevance --include` or `relevance --exclude` to adjust the selection
+and version `evals/relevance.json` with the team.
+
+Each card states the item's status and offers a single primary action: create evals, test, improve with AI or
+view the proposed improvement. Everything else is in the **⋯** menu, with one line explaining each action. The result
+reads like "Adds +36 pts (with 88% · without 52%)": the share of expectations met with and without the customization.
+Runs are listed in a table and **Detail** shows, expectation by expectation, whether it was met with and without it.
+
+**You approve each AI step.** Preview the assistant, call count and estimated cost, which can be unknown.
+Confirm on the board or repeat that step with `--yes` yourself. The command never approves on your behalf.
+Review hooks, MCP servers and setup commands before testing because they can run in the temporary copy.
+
+For example, ask the equipped assistant to propose evals for the `release-notes` skill. It takes two calls: in the
+first one it sees the skill and the project layout and picks up to 10 code files; in the second one it drafts the cases
+with those files and the ones the skill names. If you give the context yourself with `--context <path>` (up to 10 times),
+it only makes the second call. The code is there to build real scenarios and data; expectations come from the skill's
+rules. Git-ignored files, `.env*`, `*.pem`, `*.key`, `id_rsa*`, `*.p12`, `*.pfx`, `.npmrc`, `.netrc`, `credentials*`,
+`secrets*` and anything under `.git`, `node_modules` or `.chalc/evals-out` are never sent. The proposal records
+which files were used. On the board, the **Create evals with AI** window has a **Context files** field to pick
+those paths with autocomplete, and when you review the proposal you see which ones were sent.
+Review the 6–10 proposed requests, sample files, expected outcomes and expectations. Accept all, select individual
+cases or discard the proposal. The example uses proposal 1 and a case named `typical`. Substitute your own values.
+
+```bash
+node .chalc/evals.mjs inventory
+node .chalc/evals.mjs author release-notes
+# Or with the context you choose (a single call)
+node .chalc/evals.mjs author release-notes --context src/notes.js --context docs/format.md
+# After approval and review, repeat --case for each selected case or omit it to accept all
+node .chalc/evals.mjs accept release-notes 1 --case typical
+node .chalc/evals.mjs lint
+node .chalc/evals.mjs run evals/release-notes/typical.eval.yaml
+```
+
+Accepting writes only new files. For manual drafts, use `node .chalc/evals.mjs new release-notes`.
+
+To write an eval by hand, with no AI and no cost, choose **Create by hand** on the item card (or **New eval by
+hand** in its menu). The form asks for the case name, the task, the expected answer, 1 to 10 expectations, sample
+files and automatic checks from a closed list. **Edit** opens the same form on an existing eval and only saves if
+the file did not change on disk while you were editing. Evals with commands, several cases or a judge open
+read-only: edit them in the file. From the terminal:
+
+```bash
+node .chalc/evals.mjs create release-notes --case no-commit \
+  --prompt "Prepare the release notes for version 2.1" \
+  --expect "Groups the changes by type" --expect "Does not commit without approval" \
+  --expected "A notes file grouped by type"
+```
+
+`create` never overwrites: if the name already exists, choose another. Repeat `--expect` for each expectation.
+
+Keep `*.eval.yaml` or `*.eval.json` files in `evals/<id>/`. If two kinds share an ID, use `kind:id` in commands
+and `evals/<kind>.<id>/` for files. With `baseline: true`, the same cases run with and without the customization.
+
+**Skill permissions.** If `SKILL.md` mentions scripts in `scripts/`, `author` derives the Python, JavaScript
+and shell commands locally. You can also add `allow` at the top level of an existing eval and run `lint`.
+For example, if the skill in `.agents/skills/release-notes/` already contains the following file, use
+
+```yaml
+allow:
+  - "python3 -I .agents/skills/release-notes/scripts/check.py *"
+```
+
+Review the commands in the plan. You can list up to ten, each with `python3` or `python` (optionally `-I`),
+`node`, `bash` or `sh` and a relative path to a file inside the skill. The ` *` suffix allows extra arguments.
+Only Claude receives these permissions in the copy with the skill. The plan flags assistants that do not support `allow`.
+
+**Review the diagnosis.** Follow or cancel the run on the board. Open its details to see the verdict,
+evidence for each expectation and the judge’s critique. Check whether the customization helped, hurt or made
+no difference. If nothing passed in either variant, review the case first. Unmeasurable checks and environment
+errors are separate. The plan includes judge calls.
+
+The pass rate counts complete trials. The CLI and board also show the share of expectations met, the difference
+in percentage points from the baseline and which expectations failed with the customization. The cost includes
+grading when known. “At least” indicates a partial amount. The plan uses the average cost per trial for that
+eval or, if unavailable, for other evals of the same item with the same assistant.
+
+**Improve with AI** uses the failures and responses from the latest completed run, or one selected with
+`--run <runId>`. The assistant edits an isolated copy of the item. Review the rationale and diff, then select
+**Test candidate** on the same eval and compare the results. Use your candidate number in place of `1`.
+
+```bash
+node .chalc/evals.mjs improve release-notes --ai
+node .chalc/evals.mjs run evals/release-notes/typical.eval.yaml --candidate 1
+# Preview the diff before confirming Apply separately
+node .chalc/evals.mjs apply release-notes 1
+```
+
+For a manual copy use `node .chalc/evals.mjs improve release-notes`. Proposals, runs and up to five candidates
+per item stay local in `.chalc/evals-out/`. Only **Apply** changes the original.
+
+#### Assistant and AI provider
+
+Evals use the assistant you chose when equipping the project. Chalc looks for its program on `PATH`, without running it,
+and ignores anything inside the repo. If it is not installed, the board says so before you press anything and offers the
+ones that are. In the approval dialog you can choose another assistant or grader for that action only; it never switches by itself.
+
+| Step | Installed assistant | Provider with a key (`--provider`) |
+|---|---|---|
+| Run evals and test candidates (`run`, `candidate`) | Required | Only grades the responses |
+| Measure activation (`optimize`) | Required | Only rewrites the description |
+| Create evals and queries (`author`, `queries`) | One of the two | One of the two |
+| Improve with AI (`improve --ai`) | One of the two | One of the two |
+| Check references (`check-refs`) | One of the two | One of the two |
+
+```bash
+# Which assistants are installed and whether a provider is configured
+node .chalc/evals.mjs assistants
+# Another assistant, for this command only
+node .chalc/evals.mjs run evals/release-notes/typical.eval.yaml --assistant codex
+# Your provider (OpenRouter, Anthropic, OpenAI, Gemini or Ollama) for writing
+chalc config-ia
+node .chalc/evals.mjs author release-notes --provider
+```
+
+**Results never mix.** Each run records its assistant and what graded it, and applies to that assistant only. A candidate
+is compared with runs from the same assistant and grader; if there are none, run the original eval first. To run evals,
+the chosen assistant must see the item in its own folder: a skill that only lives in `.claude/skills` does not exist for
+Codex, and you get a warning instead of a 0%.
+
+**The key.** It is set only with `chalc config-ia` or `CHALC_API_KEY`. The board never asks for it or shows it, and no
+project file can choose the provider, its model or its URL. With `--provider`, the item, the context files and the
+responses leave for that provider; the plan says which one, with which model and how many calls. The cost is the one the
+provider returns or "unknown". Chalc does not pass `CHALC_API_KEY` to the assistants or commands it launches, but they
+run as your user: only test projects you trust.
+
+**Current limit.** Only Claude has been tested with real runs. The other assistants and the provider have been tested with
+local simulations.
+
+#### Datasets
+
+Each case has one use, and they are not mixed:
+
+| Use | What it is for | Who sees its failures |
+|---|---|---|
+| **Improvement** (`split: train`) | Guides the changes made by **Improve with AI**. One trial by default | The AI and you |
+| **Test** (`split: test`) | Tells whether the improvement generalizes to new cases. Three trials by default | Only you |
+| **Calibration** (`labels.jsonl`) | Measures whether the judge agrees with you | The judge gets examples, never from test cases |
+
+If the AI saw the failures of the test cases, it could fit the customization to those cases and the score would rise
+without it being any better. A new proposal is divided 60/40 and you can change the use of each case. An eval without
+`split` counts as a test case; if none of the item's evals has it, **Improve with AI** works as before.
+
+**Where cases come from.** From the AI (6 to 10 per proposal), written by hand or from your real sessions.
+
+**Test on all cases** runs a candidate on both groups and shows the before and after of each. If it rises on improvement
+cases but not on new ones, the board warns that it does not generalize and applying it takes one more confirmation
+(`--yes --force` in the terminal).
+
+**Check the eval.** A case can carry a good and a bad reference answer. `check-refs` asks the judge to grade them without
+running the request: if the good one fails or the bad one passes, the eval is poorly designed. It uses tokens and asks for approval.
+
+**Calibrate the judge.** In a run's detail, answer “Do you agree?” on each expectation. With 10 verdicts, and if
+agreement is low, the card warns that the judge is not reliable. Your corrections serve as examples for it.
+
+**Import from real sessions** searches this project's Claude Code or Codex sessions for uses of a skill or an agent. It
+shows the request, the response and your next reaction, and suggests whether it was good or bad. You decide which ones
+are saved, for what use and with which expectations.
+
+```bash
+# Use of a case and check of its reference answers
+node .chalc/evals.mjs split release-notes typical train
+node .chalc/evals.mjs check-refs evals/release-notes/typical.eval.yaml
+# Your opinion on expectation 2 of a run
+node .chalc/evals.mjs label <runId> typical 2 no --note "…"
+# A candidate on all cases
+node .chalc/evals.mjs candidate release-notes 1
+# Import, see the list and accept episode 3
+node .chalc/evals.mjs import-sessions release-notes --since 2026-11-01
+node .chalc/evals.mjs import-accept release-notes 1
+node .chalc/evals.mjs import-accept release-notes 1 3 bad --to train --case missing-numbers --expect "…"
+```
+
+**Privacy and limits.** Importing only reads the sessions, on your machine and without AI. Recognizable secrets, the values
+in your `.env` files and your personal paths are hidden, but a filter does not catch everything: review each text before accepting
+it. Imported data stays in `.chalc/evals-out/`; what you accept moves to `evals/`, which may be versioned in git, and from there
+it is sent to the AI when you approve a run. The suggestion comes from a list of phrases and can be wrong. Lines over 1 MiB
+are skipped, and an import stops after five minutes or 200 episodes.
+
+#### Activation, links and session mode
+
+**Optimize activation** is for skills. Review 16–20 requests that should or should not trigger the skill.
+Check the estimate before approving the second step. With 20 queries, three trials per query, the original
+and three rewrites, the maximum is 240 runs plus three rewrite calls.
+
+```bash
+node .chalc/evals.mjs queries release-notes
+# After approval, review query batch 1 before previewing the optimization
+node .chalc/evals.mjs optimize release-notes --queries 1 --iterations 3
+```
+
+The board shows training and test rates per iteration. Only training failures guide rewrites. A better score
+on the held-out 40% creates a candidate with the new description. Review it and test it before applying.
+
+**Linked skills.** A skill whose folder is a link that stays inside the project (for example `.claude/skills` →
+`.agents/skills`) is evaluated, improved and optimized on its real folder. Links that point outside the project are rejected.
+
+**Session mode.** If the assistant is unavailable, prepare the cases in an empty folder. Work in each copy
+following its `TASK.md`, then score the results from the project root.
+
+```bash
+node .chalc/evals.mjs session prepare evals/release-notes/typical.eval.yaml --out .chalc/evals-out/session
+# Complete each case before scoring
+node .chalc/evals.mjs session score evals/release-notes/typical.eval.yaml --dir .chalc/evals-out/session
+```
+
+`session prepare` lists any `setup.commands` before creating the copies. `session score` lists any `command`
+checks before saving a run. Each step that lists commands stops there. Review them and repeat that step with
+`--yes` only if you approve. Steps without commands proceed immediately.
 
 ### The tool table: one file per language
 

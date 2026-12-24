@@ -12,7 +12,7 @@
 // no.
 
 import { join } from 'node:path';
-import { writeFile, mkdir } from 'node:fs/promises';
+import { ensureProjectDir, writeProjectFile } from '../lib/projectfs.mjs';
 import * as kit from '../lib/targetkit.mjs';
 import { agentPlanLines } from '../lib/targetkit/agentfiles.mjs';
 import { applyAgentsTarget } from '../lib/targetkit/agentstarget.mjs';
@@ -21,23 +21,36 @@ export const label = 'Cursor';
 
 const rulesDirOf = (projectPath) => join(projectPath, '.cursor', 'rules');
 
+/** Renderiza las reglas `.cursor/rules/chalc-skill-<id>.mdc` sin escribir en disco: `[{ id, path, content }]`. */
+export async function renderSkillRules({ CATALOG, skills = [], specLang = '' }) {
+  const metas = await Promise.all(skills.map((s) => kit.readSkillMeta(CATALOG, s)));
+  const text = kit.blockText(specLang);
+  return metas.map((m) => {
+    const path = `.cursor/rules/chalc-skill-${m.id}.mdc`;
+    return {
+      id: path,
+      path,
+      content: kit.mdc({
+        description: m.description || m.name,
+        alwaysApply: false,
+        body: text.skillRuleBody(m.name, m.id)
+      })
+    };
+  });
+}
+
 // Una regla por skill, que se carga por su description cuando aplica (el cuerpo apunta al contenido real).
 async function writeSkillRules({ projectPath, CATALOG, skills, specLang }) {
-  const metas = await Promise.all(skills.map((s) => kit.readSkillMeta(CATALOG, s)));
-  for (const m of metas) {
-    await writeFile(join(rulesDirOf(projectPath), `chalc-skill-${m.id}.mdc`), kit.mdc({
-      description: m.description || m.name,
-      alwaysApply: false,
-      body: kit.blockText(specLang).skillRuleBody(m.name, m.id)
-    }));
+  for (const rule of await renderSkillRules({ CATALOG, skills, specLang })) {
+    await writeProjectFile(projectPath, join(projectPath, ...rule.path.split('/')), rule.content);
   }
 }
 
 // Quita las reglas chalc de una corrida anterior (no las del usuario).
 async function cleanOldRules({ projectPath }) {
   const rulesDir = rulesDirOf(projectPath);
-  await mkdir(rulesDir, { recursive: true });
-  await kit.cleanPrefixed(rulesDir, 'chalc-', '.mdc');
+  if (!(await ensureProjectDir(projectPath, rulesDir)).ok) return;
+  await kit.cleanPrefixed(rulesDir, 'chalc-', '.mdc', { projectPath });
 }
 
 const plan = ({ skills, mcps, methods, roles = [] }) => [

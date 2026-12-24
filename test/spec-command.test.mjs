@@ -10,6 +10,7 @@ import { SPEC_COMMAND, specCommandFile, writeSpecCommand } from '../lib/targetki
 import { commandPlanLines, writeCommands } from '../lib/targetkit/commands.mjs';
 import { liveCommandFile } from '../lib/targetkit/livecommand.mjs';
 import { teamsCommandFile } from '../lib/targetkit/teamscommand.mjs';
+import { evalsCommandFile } from '../lib/targetkit/evalscommand.mjs';
 import { TARGET_LAYOUT } from '../lib/targetfiles.mjs';
 import { MANAGED_MARK } from '../lib/targetkit/formats.mjs';
 
@@ -71,9 +72,9 @@ test('R20: un archivo del usuario con ese nombre se respalda; el de chalc se ree
 });
 
 // Más chalc-teams (spec 034, R13): la entrada para varias specs.
-test('R20: todo target planea y escribe sus comandos: chalc-live, chalc-spec y chalc-teams', async (t) => {
+test('R20: todo target planea y escribe sus comandos: chalc-live, chalc-spec, chalc-teams y chalc-evals', async (t) => {
   for (const target of Object.keys(FILES)) {
-    assert.deepEqual(commandPlanLines(target), [`command   ${liveCommandFile(target)}`, `command   ${specCommandFile(target)}`, `command   ${teamsCommandFile(target)}`], target);
+    assert.deepEqual(commandPlanLines(target), [`command   ${liveCommandFile(target)}`, `command   ${specCommandFile(target)}`, `command   ${teamsCommandFile(target)}`, `command   ${evalsCommandFile(target)}`], target);
     const proj = await tempDir(t, 'chalc-024-cmd-');
     await writeCommands(proj, target, 'es');
     assert.ok(existsSync(join(proj, ...liveCommandFile(target).split('/'))), `${target}: chalc-live`);

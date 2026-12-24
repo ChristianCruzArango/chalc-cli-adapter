@@ -18,7 +18,12 @@ export function compare(runs) {
   const groups = new Map();
   for (const run of runs) {
     const key = `${run.label || ''}\n${run.case}`;
-    groups.set(key, [...(groups.get(key) || []), run.percent]);
+    let percents = groups.get(key);
+    if (!percents) {
+      percents = [];
+      groups.set(key, percents);
+    }
+    percents.push(run.percent);
   }
   return [...groups].map(([key, percents]) => {
     const [label, id] = key.split('\n');

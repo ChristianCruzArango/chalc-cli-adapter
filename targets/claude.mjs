@@ -6,8 +6,7 @@
 //   - CLAUDE.md                 (bloque gestionado: stack + skills + mcp + reglas de métodos)
 //   - .chalc.json                 (manifiesto)
 
-import { cp } from 'node:fs/promises';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import * as kit from '../lib/targetkit.mjs';
 
@@ -45,7 +44,10 @@ function managedBlock({ projectPath, skills, mcps, methods, architecture, specLa
 function agentsFile(projectPath) {
   const path = join(projectPath, 'AGENTS.md');
   if (!existsSync(path)) return { exists: false, hasChalc: false };
-  return { exists: true, hasChalc: readFileSync(path, 'utf8').includes(kit.START) };
+  try {
+    if (!lstatSync(path).isFile()) return { exists: false, hasChalc: false };
+    return { exists: true, hasChalc: readFileSync(path, 'utf8').includes(kit.START) };
+  } catch { return { exists: false, hasChalc: false }; }
 }
 
 export async function apply({ projectPath, CATALOG, skills, mcps, methods, stacks, architecture, specLang, dryRun, tools = null, roles = [], force = false }) {
@@ -53,11 +55,11 @@ export async function apply({ projectPath, CATALOG, skills, mcps, methods, stack
   if (dryRun) return { plan, written: false };
 
   // 1) Skills
-  await kit.copySkills(CATALOG, skills, join(projectPath, '.claude', 'skills'), { tools, specLang });
+  await kit.copySkills(CATALOG, skills, join(projectPath, '.claude', 'skills'), { tools, specLang, projectPath });
 
   // 2) MCP -> fusionar sin pisar otros servidores
   if (mcps.length) {
-    await kit.mergeMcpServers(join(projectPath, '.mcp.json'), mcps, { force });
+    await kit.mergeMcpServers(join(projectPath, '.mcp.json'), mcps, { force, root: projectPath });
   }
 
   // 3) Métodos -> copiar scaffold (specs/ del SDD, sin sobrescribir archivos del usuario)
@@ -74,7 +76,7 @@ export async function apply({ projectPath, CATALOG, skills, mcps, methods, stack
   await kit.writeGateHookDoc(projectPath, CATALOG, { specLang });
 
   // 4) CLAUDE.md (bloque gestionado)
-  await kit.writeManagedBlock(join(projectPath, 'CLAUDE.md'), managedBlock({ projectPath, skills, mcps, methods, architecture, specLang }));
+  await kit.writeManagedBlock(join(projectPath, 'CLAUDE.md'), managedBlock({ projectPath, skills, mcps, methods, architecture, specLang }), { root: projectPath });
 
   // 4b) Los comandos explícitos: `/chalc-live` levanta el tablero (spec 021, R9) y `/chalc-spec` lleva una HU
   //     hasta la spec lista para aprobar (spec 024, R20).

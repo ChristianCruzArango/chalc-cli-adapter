@@ -2410,7 +2410,12 @@ it no longer uses; what you wrote stays.
 ### Each role as an agent of your assistant
 
 Each team role (`desarrollador`, `revisor`, `seguridad`…) is also written as an agent of the assistant you equip,
-with the same instructions everywhere. What was already emitted (`AGENTS.md`, commands, skills) does not change.
+with the same instructions everywhere. Commands and skills do not change.
+
+In `AGENTS.md` each role takes a short section: who it is, when it enters, what it may write and where its full
+instructions are (`.chalc/roles/<role>.md`, the same path for any assistant). The whole text is no longer copied
+there: with the eight roles the file went over 80 KB and Codex only loads the first 32 KB, so half the roles never
+reached the assistant. A project equipped earlier keeps its `AGENTS.md` until you equip it again.
 
 | Target | Agent of each role | Tools |
 |---|---|---|

@@ -76,10 +76,10 @@ test('R13, R26: los prompts se proyectan en el idioma del spec con las skills de
 
 test('R13: en los targets de AGENTS.md la sección dice que el rol entra al preparar la spec', async () => {
   const analista = await byId('analista');
-  assert.match((await roleLines(CATALOG, analista, { specLang: 'es' })).join('\n'), /## 🔍 Agente analista \(al preparar la spec\)/);
-  assert.match((await roleLines(CATALOG, analista, { specLang: 'en' })).join('\n'), /## 🔍 analista agent \(when preparing the spec\)/);
+  assert.match(roleLines(analista, { specLang: 'es' }).join('\n'), /## 🔍 Agente analista \(al preparar la spec\)/);
+  assert.match(roleLines(analista, { specLang: 'en' }).join('\n'), /## 🔍 analista agent \(when preparing the spec\)/);
   const revisor = await byId('revisor');
-  assert.match((await roleLines(CATALOG, revisor, { specLang: 'es' })).join('\n'), /\(al cerrar cada tarea\)/);
+  assert.match(roleLines(revisor, { specLang: 'es' }).join('\n'), /\(al cerrar cada tarea\)/);
 });
 
 test('R26: como subagente de Claude Code, el especificador recibe Edit y el analista no', async (t) => {

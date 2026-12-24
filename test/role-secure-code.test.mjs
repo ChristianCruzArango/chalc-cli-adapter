@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { AGENTS_DIR, loadRoles } from '../lib/roles.mjs';
 import { roleLines, roleText, writeRole } from '../lib/targetkit.mjs';
+import { agentFile } from '../lib/targetkit/agentfiles.mjs';
 import { equipForSpec } from '../lib/commands/equip.mjs';
 import { reviewRoles } from '../catalog/team/lib/reviewers.mjs';
 import { tempDir } from './helpers/tmpdir.mjs';
@@ -40,10 +41,16 @@ async function equipped(t, target, specLang) {
   return { dir, skills: await equipForSpec(dir, 'lite', target, { specLang }) };
 }
 
-// Los archivos donde un target deja las instrucciones de los roles.
+// Los agentes en markdown de cada asistente. El de Codex es TOML: su texto va escapado y lo cubren sus propios tests.
+const MARKDOWN_AGENTS = ['copilot', 'cursor', 'antigravity'];
+const ownAgent = (target) => (target === 'claude' ? join('.claude', 'agents', 'desarrollador.md')
+  : MARKDOWN_AGENTS.includes(target) ? join(...agentFile(target, 'desarrollador').split('/')) : null);
+
+// Los archivos donde un target deja las instrucciones de los roles, y AGENTS.md, que ya solo los nombra (spec 050, R21).
 async function roleFiles(dir) {
   const files = ['AGENTS.md'];
-  for (const folder of [['.claude', 'agents'], ['.chalc', 'roles']]) {
+  const agentFolders = MARKDOWN_AGENTS.map((target) => agentFile(target, 'x').split('/').slice(0, -1));
+  for (const folder of [['.claude', 'agents'], ['.chalc', 'roles'], ...agentFolders]) {
     if (existsSync(join(dir, ...folder))) files.push(...(await readdir(join(dir, ...folder))).map((name) => join(...folder, name)));
   }
   return files.filter((file) => existsSync(join(dir, file)));
@@ -127,7 +134,6 @@ for (const target of TARGETS) {
       const { dir } = await equipped(t, target, lang);
       const shared = await fragment(lang);
       const files = await roleFiles(dir);
-      const own = target === 'claude' ? join('.claude', 'agents', 'desarrollador.md') : 'AGENTS.md';
       const carriers = [];
       for (const file of files) {
         const text = await read(dir, file);
@@ -137,20 +143,21 @@ for (const target of TARGETS) {
           carriers.push(file);
         }
       }
-      assert.deepEqual(carriers.sort(), [join('.chalc', 'roles', 'desarrollador.md'), own].sort());
+      const own = ownAgent(target);
+      assert.deepEqual(carriers.sort(), [join('.chalc', 'roles', 'desarrollador.md'), ...(own ? [own] : [])].sort());
     });
   }
 }
 
-test('R19: no other role receives the rules, by any of the three ways of emitting it', async (t) => {
+test('R19: no other role receives the rules, by either way of emitting its text, and AGENTS.md copies them for nobody', async (t) => {
   const dir = await tempDir(t, 'chalc-secure-code-roles-');
   for (const [lang, { title }] of Object.entries(LANGS)) {
     for (const role of await loadRoles()) {
       const expected = role.id === 'desarrollador' ? 1 : 0;
       const agent = await readFile(await writeRole(dir, CATALOG, role, { specLang: lang }), 'utf8');
-      const lines = (await roleLines(CATALOG, role, { specLang: lang })).join('\n');
+      const lines = roleLines(role, { specLang: lang }).join('\n');
       const { text } = await roleText(CATALOG, role, { specLang: lang });
-      assert.deepEqual([agent, lines, text].map((out) => count(out, title)), [expected, expected, expected], `${lang} ${role.id}`);
+      assert.deepEqual([agent, lines, text].map((out) => count(out, title)), [expected, 0, expected], `${lang} ${role.id}`);
     }
   }
 });

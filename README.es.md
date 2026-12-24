@@ -2408,7 +2408,13 @@ usa; lo que escribiste tú se queda.
 ### Cada rol como agente de tu asistente
 
 Cada rol del equipo (`desarrollador`, `revisor`, `seguridad`…) se escribe además como agente del asistente que equipas,
-con las mismas instrucciones en todos. Lo que ya se emitía (`AGENTS.md`, comandos, skills) no cambia.
+con las mismas instrucciones en todos. Los comandos y las skills no cambian.
+
+En `AGENTS.md` cada rol ocupa una sección corta: quién es, cuándo entra, qué puede escribir y dónde están sus
+instrucciones completas (`.chalc/roles/<rol>.md`, la misma ruta para cualquier asistente). El texto entero ya no se
+copia ahí: con los ocho roles el archivo pasaba de 80 KB y Codex solo carga los primeros 32 KB, así que la mitad de
+los roles no llegaba nunca al asistente. Un proyecto equipado antes conserva su `AGENTS.md` hasta que lo vuelvas a
+equipar.
 
 | Target | Agente de cada rol | Herramientas |
 |---|---|---|

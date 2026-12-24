@@ -103,7 +103,7 @@ test('R2: a new team.json shows the mapping; equipping again keeps the user\'s o
 });
 
 test('R2: the other assistants receive no model', async () => {
-  const lines = await roleLines(CATALOG, await roleOf('revisor'), { specLang: 'es' });
+  const lines = roleLines(await roleOf('revisor'), { specLang: 'es' });
   assert.equal(lines.some((line) => /^model:/m.test(line)), false);
 });
 

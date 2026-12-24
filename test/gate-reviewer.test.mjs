@@ -13,6 +13,7 @@ import { join, dirname, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { loadRoles } from '../lib/roles.mjs';
+import { AGENT_FILE_TARGETS, agentFile } from '../lib/targetkit/agentfiles.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CATALOG = join(ROOT, 'catalog');
@@ -41,9 +42,11 @@ async function equipWith(name, specLang = 'español') {
 
 async function assistantText(dir) {
   const parts = [];
-  const files = ['CLAUDE.md', 'AGENTS.md', 'GEMINI.md', '.github/copilot-instructions.md', '.claude/agents/revisor.md'];
+  // AGENTS.md ya solo nombra al rol (spec 050, R21): sus instrucciones llegan por el agente propio de cada asistente.
+  const agents = AGENT_FILE_TARGETS.map((target) => agentFile(target, 'revisor'));
+  const files = ['CLAUDE.md', 'AGENTS.md', 'GEMINI.md', '.github/copilot-instructions.md', '.claude/agents/revisor.md', ...agents];
   for (const rel of files) {
-    if (existsSync(join(dir, rel))) parts.push(await readFile(join(dir, rel), 'utf8'));
+    if (existsSync(join(dir, ...rel.split('/')))) parts.push(await readFile(join(dir, ...rel.split('/')), 'utf8'));
   }
   const rules = join(dir, '.cursor', 'rules');
   if (existsSync(rules)) {

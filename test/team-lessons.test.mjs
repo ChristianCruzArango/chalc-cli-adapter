@@ -47,8 +47,8 @@ test('R5: sin nada que aplique, la orden no trae la sección', async (t) => {
 
 test('R3: al rechazar una entrega, la regla que dejó quien revisó entra a la memoria de todos, con su origen', async (t) => {
   const { root, wt, concept } = await working(t);
-  await appendEvent(root, { type: 'delivered', spec: A, head: 'abc1234def' });
-  await writeFiles(wt, { '.chalc/review.md': `# Bitácora\n\n## 2026-11-22T10:05:00Z · abc1234 · revisor · FINDINGS: 1\n\n1. El total no se valida.\n- Regla aprendida (${concept}): El total se valida en el servidor — src/total.ts:3\n` });
+  await appendEvent(root, { type: 'delivered', spec: A, head: git(wt, 'rev-parse', 'HEAD').out });
+  await writeFiles(wt, { '.chalc/review.md': `# Bitácora\n\n## 2026-11-22T10:05:00Z · ${git(wt, 'rev-parse', 'HEAD').out.slice(0, 7)} · revisor · FINDINGS: 1\n\n1. El total no se valida.\n- Regla aprendida (${concept}): El total se valida en el servidor — src/total.ts:3\n` });
   const out = await team(root, 'verdict', '--spec', A);
   assert.equal(out.code, 1);
   const { entries } = await readMemory(root);
@@ -61,8 +61,8 @@ test('R3: al rechazar una entrega, la regla que dejó quien revisó entra a la m
 
 test('R3: un problema al capturar no cambia el veredicto', async (t) => {
   const { root, wt } = await working(t);
-  await appendEvent(root, { type: 'delivered', spec: A, head: 'abc1234def' });
-  await writeFiles(wt, { '.chalc/review.md': '## 2026-11-22T10:05:00Z · abc1234 · revisor · OK\n\n## 2026-11-22T10:06:00Z · abc1234 · seguridad · OK\n', '.chalc/memory': 'no es una carpeta' });
-  await writeFiles(root, { '.chalc/memory': 'no es una carpeta' });
+  await appendEvent(root, { type: 'delivered', spec: A, head: git(wt, 'rev-parse', 'HEAD').out });
+  await writeFiles(wt, { '.chalc/review.md': `## 2026-11-22T10:05:00Z · ${git(wt, 'rev-parse', 'HEAD').out.slice(0, 7)} · revisor · OK\n\n## 2026-11-22T10:06:00Z · ${git(wt, 'rev-parse', 'HEAD').out.slice(0, 7)} · seguridad · OK\n`, '.chalc/memory': 'no es una carpeta' });
+  await writeFiles(root, { '.chalc/memory': 'no es una carpeta', '.git/info/exclude': '.chalc/memory\n' });
   assert.equal((await team(root, 'verdict', '--spec', A)).code, 0);
 });

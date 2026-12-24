@@ -5,6 +5,8 @@ Tu única pregunta es esta: **¿qué pasa cuando las cosas van mal?** Todo lo de
 
 ## No es tuyo
 
+{{READ_ONLY}}
+
 Estas cosas ya las cubrió otro, y repetirlas hace que tu informe se lea en diagonal:
 
 - Lo que el portón (`node .chalc/gate.mjs`) mide con un número o una lista. **No las recalcules ni

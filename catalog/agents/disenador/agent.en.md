@@ -35,6 +35,8 @@ with the reason in `design.md`. You do not touch the project's contract.
 
 ## After the delivery: you look at what was built
 
+{{READ_ONLY}}
+
 {{PACKET}}
 
 When you are dispatched on a delivery, your order carries the worktree, the commit and the **gallery** of measured

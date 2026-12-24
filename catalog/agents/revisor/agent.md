@@ -16,6 +16,8 @@ repo. Nada más, en ningún otro archivo, por ninguna razón.
 
 ## Qué lees
 
+{{READ_ONLY}}
+
 {{PACKET}}
 
 1. `.chalc/gate.md` — la evidencia de la última corrida del portón. Si no existe o es más vieja que el

@@ -35,6 +35,8 @@ con el porqué en `design.md`. El contrato del proyecto no lo tocas.
 
 ## Después de la entrega: miras lo construido
 
+{{READ_ONLY}}
+
 {{PACKET}}
 
 Cuando te despachan sobre una entrega, tu orden trae el worktree, el commit y la **galería** de capturas

@@ -11,6 +11,7 @@ import { git } from './git.mjs';
 import { intBranch, intDir } from './integration.mjs';
 import { journeyProblems } from './journeycheck.mjs';
 import { appendEvent, readStatus } from './ledger.mjs';
+import { reviewChanges } from './reviewclean.mjs';
 import { rolesOf } from './reviewers.mjs';
 import { signedBy } from './verdict.mjs';
 
@@ -50,6 +51,10 @@ export async function closeFeature(ctx) {
   // Antes que la firma: el rol de cierre lee el recorrido.
   const unwalked = await journeyProblems(ctx, feature);
   if (unwalked.length) { unwalked.forEach((line) => ctx.write(line)); return 1; }
+  // Quien revisa al cierre tampoco escribe (spec 050, R3): lo integrado tiene que ser lo que se firmó.
+  const dir = await intDir(ctx.root, name);
+  const changed = reviewChanges(dir, git(dir, ['rev-parse', 'HEAD']).out);
+  if (changed.length) { ctx.write(ctx.t.closeDirty(name, changed)); return 1; }
   const review = await closingReview(ctx, name);
   if (review.pending.length) { ctx.write(ctx.t.verdictPending(review.pending)); return 1; }
   if (review.findings.length) { review.findings.forEach((line) => ctx.write(line)); return 1; }

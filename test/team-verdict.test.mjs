@@ -5,27 +5,33 @@ import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tempDir } from './helpers/tmpdir.mjs';
-import { team, writeFiles } from './helpers/teamrepo.mjs';
+import { commitAll, git, team, writeFiles } from './helpers/teamrepo.mjs';
 import { appendEvent, readLedger, readStatus } from '../catalog/team/lib/ledger.mjs';
 import { TEXT } from '../catalog/team/lib/i18n.mjs';
 
 const A = 'specs/027-checkout';
-const HEAD = 'abc1234def5678';
+// El commit entregado es el de un repo de verdad: el veredicto compara la carpeta con él (spec 050, R1).
+let HEAD = '';
 const P = TEXT.es.problems;
 const roles = (list) => ({ '.chalc/gate.json': JSON.stringify({ language: 'es', flow: { roles: list } }) });
 const BOTH = [{ id: 'revisor', order: 10, cadence: 'task', required: true }, { id: 'seguridad', order: 5, cadence: 'task', required: true }, { id: 'endurecedor', order: 20, cadence: 'feature', required: true }];
-const entry = (role, verdict, commit = 'abc1234', date = '2026-11-22T10:05:00Z') => `## ${date} · ${commit} · ${role} · ${verdict}\n\n- nota\n\n`;
+const entry = (role, verdict, commit = HEAD.slice(0, 7), date = '2026-11-22T10:05:00Z') => `## ${date} · ${commit} · ${role} · ${verdict}\n\n- nota\n\n`;
 
 async function delivered(t, flowRoles = BOTH) {
   const base = await tempDir(t, 'chalc-034-verdict-');
   const root = join(base, 'repo');
   const wt = join(base, 'wt');
   await writeFiles(root, roles(flowRoles));
+  await writeFiles(wt, { 'src/a.ts': 'export {};\n' });
+  git(wt, 'init', '-q');
+  for (const [key, value] of [['user.name', 'chalc'], ['user.email', 'test@chalc.dev'], ['commit.gpgsign', 'false']]) git(wt, 'config', key, value);
+  commitAll(wt, 'entregado');
+  HEAD = git(wt, 'rev-parse', 'HEAD').out;
   await writeFiles(wt, { '.chalc/review.md': '# Bitácora\n\n' });
   for (const event of [{ type: 'feature_opened', feature: 'pagos', agent: 'c' }, { type: 'spec_added', feature: 'pagos', spec: A },
     { type: 'started', spec: A, worktree: wt, branch: 'chalc/027-checkout', launcher: 'nativo', tier: 'medio' }, { type: 'delivered', spec: A, head: HEAD }]) await appendEvent(root, event);
   const log = (text) => writeFile(join(wt, '.chalc', 'review.md'), `# Bitácora\n\n${text}`);
-  return { root, log, run: () => team(root, 'verdict', '--spec', A, '--root', root) };
+  return { root, wt, log, run: () => team(root, 'verdict', '--spec', A, '--root', root) };
 }
 const stateOf = async (root) => (await readStatus(root)).features[0].specs[0];
 const reviews = async (root) => (await readLedger(root)).filter((e) => e.type === 'reviewed').map((e) => [e.role, e.ok, e.findings]);
@@ -70,21 +76,25 @@ test('R10: un rol con hallazgos rechaza la entrega aunque falte otro, con cuánt
 
 test('R10: vale la ÚLTIMA entrada de cada rol sobre ese commit, y repetir el veredicto no duplica nada', async (t) => {
   const { root, log, run } = await delivered(t);
-  await log(entry('revisor', 'FINDINGS: 1', 'abc1234', '2026-11-22T10:01:00Z') + entry('revisor', 'OK', 'abc1234', '2026-11-22T10:09:00Z') + entry('seguridad', 'OK'));
+  await log(entry('revisor', 'FINDINGS: 1', HEAD.slice(0, 7), '2026-11-22T10:01:00Z') + entry('revisor', 'OK', HEAD.slice(0, 7), '2026-11-22T10:09:00Z') + entry('seguridad', 'OK'));
   assert.equal((await run()).code, 0);
   assert.equal((await run()).code, 0);
   assert.deepEqual(await reviews(root), [['seguridad', true, 0], ['revisor', true, 0]]);
 });
 
 test('R10: tras un rechazo y una entrega nueva, cuentan solo las entradas sobre el commit nuevo', async (t) => {
-  const { root, log, run } = await delivered(t);
+  const { root, wt, log, run } = await delivered(t);
   await log(entry('seguridad', 'OK') + entry('revisor', 'FINDINGS: 1'));
   await run();
-  for (const event of [{ type: 'rework', spec: A }, { type: 'delivered', spec: A, head: 'bbb2222ccc' }]) await appendEvent(root, event);
+  await writeFiles(wt, { 'src/a.ts': 'export const arreglado = 1;\n' });
+  git(wt, 'add', 'src/a.ts');
+  git(wt, 'commit', '-q', '-m', 'arreglo');
+  const next = git(wt, 'rev-parse', 'HEAD').out;
+  for (const event of [{ type: 'rework', spec: A }, { type: 'delivered', spec: A, head: next }]) await appendEvent(root, event);
   const stale = await run();
   assert.equal(stale.code, 1);
   assert.ok(stale.text.includes(TEXT.es.verdictPending(['seguridad', 'revisor'])));
-  await log(entry('seguridad', 'OK', 'bbb2222') + entry('revisor', 'OK', 'bbb2222'));
+  await log(entry('seguridad', 'OK', next.slice(0, 7)) + entry('revisor', 'OK', next.slice(0, 7)));
   assert.equal((await run()).code, 0);
   assert.equal((await stateOf(root)).state, 'reviewed_ok');
 });

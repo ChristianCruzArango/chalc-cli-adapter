@@ -1407,6 +1407,12 @@ node .chalc/team.mjs rework --spec <folder>                   # rework, relaunch
 - **The verdict comes from the log**: each required review role (`flow.roles` in `.chalc/gate.json`) signs in
   `.chalc/review.md` of the worktree on the delivered commit. A role with findings rejects; approving takes
   all of them. A role's word without an entry does not count.
+- **A reviewer does not write, with any assistant**: when the verdict is asked for, `team.mjs` compares the worktree
+  with the delivered commit. A file modified, added or deleted other than `.chalc/review.md`, or a later commit,
+  voids the review: no signature counts, the files are named and the spec goes back to its developer. Closing the
+  feature does the same on the integrated code. It depends on no guard: what is left on disk is what counts, whether
+  it was written with an editor or with a command. What chalc's tools write and what the project ignores in git do
+  not count. What it does **not** prevent: writing a file and undoing it before the verdict.
 - **Rejection with a cap**: it goes back to the same developer up to `maxAttempts`; once used up, it is relaunched
   **once** with the next tier; if that fails too, it is escalated and shows under "Waiting for the user".
 - **Inside the worktree of a spec** (branch `chalc/<folder>`) the advisor asks for no reviewers and no close: with

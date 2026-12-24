@@ -13,6 +13,7 @@ import { allReviews } from '../../next/lib/review.mjs';
 import { option } from './cliargs.mjs';
 import { appendEvent, readLedger, readStatus } from './ledger.mjs';
 import { packetProblem } from './packet.mjs';
+import { reviewChanges, SCOPE_ROLE } from './reviewclean.mjs';
 import { reviewRoles } from './reviewers.mjs';
 import { normalPath } from './scope.mjs';
 import { isUi } from './uicheck.mjs';
@@ -55,6 +56,15 @@ async function packetRefusal(ctx, found, spec, { packet, recorded }) {
   return ctx.t.packetRefused(spec, summary);
 }
 
+// Quien revisa no escribe (spec 050, R1, R2): si la carpeta ya no es la del commit entregado, ninguna firma vale.
+// Se comprueba aquí y no en el asistente, así que da igual con qué se revisó.
+async function scopeRefusal(ctx, found, spec, { head, recorded }) {
+  const changed = reviewChanges(found.worktree, head);
+  if (!changed.length) return '';
+  if (!recorded.has(SCOPE_ROLE)) await appendEvent(ctx.root, { type: 'reviewed', spec, role: SCOPE_ROLE, ok: false, findings: changed.length, summary: ctx.t.reviewDirtySummary }, { now: ctx.now });
+  return ctx.t.reviewDirty(spec, changed);
+}
+
 const summaryOf = (entry, t) => (entry.ok ? 'OK' : t.findingsIn(entry.findings));
 
 /** `team.mjs verdict --spec <carpeta>`. Devuelve 0 solo si todos los roles exigidos firmaron OK. */
@@ -67,7 +77,7 @@ export async function verdictOf(ctx) {
   const roles = [...await reviewRoles(ctx.root), ...(await isUi(found.worktree, spec) ? ['disenador'] : [])];
   if (!roles.length) { ctx.write(ctx.t.problems['no-reviewers'](spec)); return 1; }
   const delivered = delivery(await readLedger(ctx.root), spec);
-  const refused = await packetRefusal(ctx, found, spec, delivered);
+  const refused = await packetRefusal(ctx, found, spec, delivered) || await scopeRefusal(ctx, found, spec, delivered);
   if (refused) { ctx.write(refused); return 1; }
   const { head, recorded } = delivered;
   const signed = await signedBy(found.worktree, roles, head);

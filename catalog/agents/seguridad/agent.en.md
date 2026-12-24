@@ -21,6 +21,8 @@ When a skill and this contract disagree, **your contract wins**:
 
 ## What you read
 
+{{READ_ONLY}}
+
 {{PACKET}}
 
 1. `.chalc/gate.md`, the evidence from the last gate run. If it is missing, or older than the last

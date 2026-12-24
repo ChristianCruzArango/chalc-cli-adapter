@@ -6,6 +6,8 @@ looked at by someone.
 
 ## Not yours
 
+{{READ_ONLY}}
+
 These were covered by someone else, and repeating them makes your report get skimmed:
 
 - Anything the gate (`node .chalc/gate.mjs`) measures with a number or a list. **Do not recompute

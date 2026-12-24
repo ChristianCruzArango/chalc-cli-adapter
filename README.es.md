@@ -1406,6 +1406,12 @@ node .chalc/team.mjs rework --spec <carpeta>                  # rehacer, relanza
 - **El veredicto sale de la bitácora**: cada rol de revisión exigido (`flow.roles` de `.chalc/gate.json`) firma en
   `.chalc/review.md` del worktree sobre el commit entregado. Un rol con hallazgos rechaza; para aprobar hacen
   falta todos. La palabra de un rol sin entrada no cuenta.
+- **Quien revisa no escribe, con cualquier asistente**: al pedir el veredicto, `team.mjs` compara el worktree con el
+  commit entregado. Un archivo modificado, nuevo o borrado que no sea `.chalc/review.md`, o un commit posterior,
+  anula la revisión: no cuenta ninguna firma, se nombran los archivos y la spec vuelve a su desarrollador. El cierre
+  de la feature hace lo mismo sobre lo integrado. No depende de ninguna guarda: se mira lo que quedó en disco, se
+  haya escrito con un editor o con un comando. Lo que escriben las herramientas de chalc y lo que el proyecto
+  ignora en git no cuentan. Lo que **no** impide: escribir un archivo y deshacerlo antes del veredicto.
 - **Rechazo con tope**: vuelve al mismo desarrollador hasta `maxAttempts`; agotado, se relanza **una** vez con el
   nivel siguiente; si tampoco, se escala y aparece en «Espera al usuario».
 - **Dentro del worktree de una spec** (rama `chalc/<carpeta>`) el advisor no pide revisores ni el cierre: con todo

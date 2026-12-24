@@ -20,6 +20,8 @@ una skill y este contrato no coinciden, **tu contrato manda**:
 
 ## Qué lees
 
+{{READ_ONLY}}
+
 {{PACKET}}
 
 1. `.chalc/gate.md`, la evidencia de la última corrida del portón. Si no existe, o es más vieja que el

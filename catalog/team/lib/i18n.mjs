@@ -8,6 +8,9 @@
 import { EVALS } from './i18n-evals.mjs';
 import { JOURNEY } from './i18n-journey.mjs';
 
+// Hasta diez rutas, y cuántas quedan sin nombrar: una lista de cientos no la lee nadie.
+const listed = (paths, and, more) => paths.slice(0, 10).join(', ') + (paths.length > 10 ? ` ${and} ${paths.length - 10} ${more}` : '');
+
 export const TEXT = {
   es: {
     evals: EVALS.es,
@@ -38,6 +41,9 @@ verdictUsage: 'Uso: node .chalc/team.mjs verdict --spec <carpeta>',
     findingsIn: (count) => `${count} hallazgo(s): están en .chalc/review.md del worktree`,
     noEntry: 'sin entrada sobre el commit entregado',
     reworkUsage: 'Uso: node .chalc/team.mjs rework --spec <carpeta>',
+    reviewDirty: (spec, paths) => `${spec}: la revisión no cuenta: la carpeta de trabajo cambió desde la entrega (${listed(paths, 'y', 'más')}). Quien revisa solo escribe su bitácora. Vuelve a su desarrollador: node .chalc/team.mjs rework --spec ${spec}`,
+    reviewDirtySummary: 'la carpeta de trabajo cambió durante la revisión',
+    closeDirty: (feature, paths) => `${feature}: no se puede cerrar: lo integrado tiene cambios sin commitear (${listed(paths, 'y', 'más')}). Deshazlos o commitéalos y vuelve a revisar.`,
     packetRefused: (spec, reason) => `${spec}: no se puede revisar esta entrega: ${reason} Vuelve a su desarrollador: node .chalc/team.mjs rework --spec ${spec}`,
     packetProblems: {
       missing: 'falta su paquete de evidencia.',
@@ -165,6 +171,9 @@ verdictUsage: 'Usage: node .chalc/team.mjs verdict --spec <folder>',
     findingsIn: (count) => `${count} finding(s): they are in .chalc/review.md of the worktree`,
     noEntry: 'no entry on the delivered commit',
     reworkUsage: 'Usage: node .chalc/team.mjs rework --spec <folder>',
+    reviewDirty: (spec, paths) => `${spec}: the review does not count: the work folder changed since the delivery (${listed(paths, 'and', 'more')}). A reviewer only writes its log. It goes back to its developer: node .chalc/team.mjs rework --spec ${spec}`,
+    reviewDirtySummary: 'the work folder changed during the review',
+    closeDirty: (feature, paths) => `${feature}: it cannot be closed: the integrated code has uncommitted changes (${listed(paths, 'and', 'more')}). Undo or commit them and review again.`,
     packetRefused: (spec, reason) => `${spec}: this delivery cannot be reviewed: ${reason} It goes back to its developer: node .chalc/team.mjs rework --spec ${spec}`,
     packetProblems: {
       missing: 'its evidence packet is missing.',

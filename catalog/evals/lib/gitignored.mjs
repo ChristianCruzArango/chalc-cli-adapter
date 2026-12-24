@@ -17,8 +17,9 @@ function gitCheckIgnore(root, paths) {
   return new Promise((done) => {
     let child;
     try {
+      // `signal` y no `timeout`: con `timeout`, si git no existe el proceso se quedaría 10 s esperando ese plazo.
       child = spawn('git', ['-c', 'core.fsmonitor=false', 'check-ignore', '--stdin', '-z'],
-        { cwd: root, env: childEnv(), shell: false, windowsHide: true, timeout: GIT_TIMEOUT_MS, stdio: ['pipe', 'pipe', 'ignore'] });
+        { cwd: root, env: childEnv(), shell: false, windowsHide: true, signal: AbortSignal.timeout(GIT_TIMEOUT_MS), stdio: ['pipe', 'pipe', 'ignore'] });
     } catch { return done(null); }
     const chunks = [];
     child.stdout.on('data', chunk => chunks.push(chunk));
@@ -32,11 +33,13 @@ function gitCheckIgnore(root, paths) {
   });
 }
 
-const escapeRegex = text => text.replace(/[.+^${}()|\\]/g, '\\$&');
+const escapeRegex = text => text.replace(/[.*?+^${}()|[\]\\]/g, '\\$&');
 
 // Un comodín entre corchetes se trata como «cualquier carácter»: ignora de más, nunca de menos.
+// Lo escapado con barra invertida (`\#`, `\ `) es ese carácter, como en git.
 function globSource(glob) {
-  return glob.split(/(\*\*\/|\*\*|\*|\?|\[[^\]]*\])/).map((part) => {
+  return glob.split(/(\\.|\*\*\/|\*\*|\*|\?|\[[^\]]*\])/).map((part) => {
+    if (/^\\./.test(part)) return escapeRegex(part.slice(1));
     if (part === '**/') return '(?:.*/)?';
     if (part === '**') return '.*';
     if (part === '*') return '[^/]*';

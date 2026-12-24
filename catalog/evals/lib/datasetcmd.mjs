@@ -62,7 +62,9 @@ async function checkRefs(ctx, { targetOf }) {
   const res = await checkReferences({ root, file, assistant, lang: ctx.lang, yes: true, now: ctx.now });
   if (!res.ok) {
     write(res.reason === 'env-error' ? formatAIError(t.proposalErrors, sanitizeTerminal(res.detail), res.timeoutMs)
-      : res.reason === 'no-reference' ? t.datasets.refsNone : t.datasets.refsInvalid);
+      : res.reason === 'no-reference' ? t.datasets.refsNone
+        // Una respuesta ilegible del calificador no es culpa del archivo de la eval.
+        : res.reason === 'unparseable' ? t.proposalErrors.unparseable : t.datasets.refsInvalid);
     return 1;
   }
   for (const c of res.cases) {

@@ -41,6 +41,14 @@ const HOME_PATHS = [
 // eslint-disable-next-line no-control-regex
 const CONTROL = /[\u0000-\u0008\u000b-\u001f\u007f]/g;
 
+// Un comentario detrás del valor (`K="v" # nota`) no es parte del secreto: sin quitarlo, el valor quedaría a la vista.
+function valuesOf(raw) {
+  const quoted = /^(["'])(.*?)\1\s*(?:#.*)?$/.exec(raw);
+  if (quoted) return [quoted[2]];
+  const comment = raw.search(/\s#/);
+  return comment === -1 ? [raw] : [raw, raw.slice(0, comment).trim()];
+}
+
 /** Los valores de los `.env*` de la raíz del proyecto, del más largo al más corto. */
 export async function envSecrets(root) {
   const names = (await readdir(root).catch(() => [])).filter((name) => /^\.env(?:\.|$)/.test(name)).slice(0, 20);
@@ -49,8 +57,7 @@ export async function envSecrets(root) {
     const { text } = await readSafeFile(root, join(root, name), MAX_ENV_BYTES);
     for (const line of (text ?? '').split(/\r?\n/)) {
       const raw = /^\s{0,8}(?:export\s{1,4})?[A-Za-z_][A-Za-z0-9_.]{0,200}\s{0,4}=\s{0,4}(.*)$/.exec(line)?.[1].trim();
-      const value = raw?.replace(/^(["'])(.*)\1$/, '$2');
-      if (value && value.length >= MIN_ENV_VALUE) values.add(value);
+      for (const value of valuesOf(raw ?? '')) if (value.length >= MIN_ENV_VALUE) values.add(value);
     }
   }
   return [...values].sort((a, b) => b.length - a.length || cmp(a, b));

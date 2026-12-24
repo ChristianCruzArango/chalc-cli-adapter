@@ -68,7 +68,7 @@ test('R5: init without the flag and without a terminal leaves the guard out', as
 });
 
 test('R9: init --guard with another assistant only warns', async (t) => {
-  assert.ok((await initDry(t, '--guard', '--target', 'codex')).includes(tr('guardOnlyClaude', 'codex')));
+  assert.ok((await initDry(t, '--guard', '--target', 'cursor')).includes(tr('guardUnsupported', 'cursor')));
 });
 
 // ── chalc init (crear) ────────────────────────────────────────────────────────────────────────────

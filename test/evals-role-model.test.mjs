@@ -66,3 +66,25 @@ test('R2k: con Copilot, los roles de chalc son genéricos y un agente del usuari
   const { relevant } = await evalsStateOf(root);
   assert.deepEqual(relevant.filter((item) => item.kind === 'agent').map((item) => item.id), ['revisor']);
 });
+
+test('R2k: con la guarda de Antigravity instalada, la huella esperada incluye la línea que la activa (spec 050, R16)', async (t) => {
+  const { enableHooks, disableHooks } = await import(new URL('../lib/guardtargets.mjs', import.meta.url).href);
+  const root = await tempDir(t);
+  const roles = await loadRoles();
+  const written = await writeAgentFiles(root, CATALOG, 'antigravity', { roles, specLang: 'es' });
+  const matches = async (when) => {
+    const expected = await expectedForOtherTargets(root, { targetName: 'antigravity', roles, specLang: 'es', catalogDir: CATALOG });
+    for (const path of written) {
+      const text = await readFile(join(root, ...path.split('/')), 'utf8');
+      assert.equal(expected.find((entry) => entry.path === path)?.digest, digestOf(text), `${when}: ${path}`);
+    }
+  };
+  assert.equal((await enableHooks(root, 'antigravity')).status, 'added');
+  assert.ok((await readFile(join(root, '.agents', 'agents', 'revisor.md'), 'utf8')).includes('hooks: [.agents/hooks/revisor.json]'));
+  await matches('con la guarda');
+  // Reequipar la conserva, y quitarla devuelve la huella de antes.
+  await writeAgentFiles(root, CATALOG, 'antigravity', { roles, specLang: 'es' });
+  await matches('tras reequipar');
+  await disableHooks(root, 'antigravity');
+  await matches('sin la guarda');
+});

@@ -1100,12 +1100,12 @@ from the diff, the spec and the evidence before reading the author's explanation
 **Adding a role is adding a folder**: its contract and its prompt in both languages. All five targets
 project it and the advisor sequences it without a code change.
 
-> **Only Claude Code grants per-agent permissions.** In Codex, Antigravity, Cursor and Copilot
-> the role is a section of the managed block in `AGENTS.md`: there the scope is an **instruction, not a
-> restriction**, and what is emitted says so in those words. chalc tells you which of the two you got
-> when it equips the repo. In Claude Code reviewers do not get `Edit`, and what keeps `Write` to their log is
-> the guard (`chalc --guard`); without it, or through Bash, it is detection, not prevention. Copilot's own agents
-> for the closed roles leave out `edit`, but keep the terminal: that narrows them, it does not lock them.
+> **A role's tools are narrowed only in Claude Code and Copilot.** In Claude Code reviewers do not get
+> `Edit`; in Copilot the closed roles go without `edit`. Both keep the terminal: that narrows them, it does not
+> lock them. In Codex, Antigravity and Cursor each role has its own agent and its section in `AGENTS.md`, but its
+> scope is an **instruction, not a restriction**. What holds in all five is that a review that changed something
+> does not count (`team.mjs verdict`); what the guard adds in each one is in
+> [Assistant guards](#assistant-guards-what-it-does-not-do-without-you).
 
 ### Flow advisor: the next step is decided by state, not by memory
 
@@ -1185,7 +1185,7 @@ looks at every action before it happens:
 | `rm`, `rmdir`, `find -delete` outside the project, on the whole project, or on an unresolvable target (`$VAR`, `$(…)`, `~`, `{a,b}`) | blocked; deleting inside the project works as usual |
 | approving the spec or the close (`node .chalc/gate.mjs --approve-spec`, `--approve-feature`), however it is written | blocked: you approve them, in your terminal |
 | a role that only reviews, or the `lider`, writes with `Write`/`Edit` a file that is not its review log | blocked; through Bash it is not prevented, it is detected (the gate evidence stops counting) |
-| a role that does write, on what its contract forbids: the `desarrollador`, the evidence (`.chalc/evidence/`, `.chalc/gate.state.json`, `.chalc/tdd.jsonl`…) | blocked; it is a reinforcement of Claude Code with the guard on: with the other assistants, the protection is the packet's fingerprint and expiry |
+| a role that does write, on what its contract forbids: the `desarrollador`, the evidence (`.chalc/evidence/`, `.chalc/gate.state.json`, `.chalc/tdd.jsonl`…) | blocked; it is a reinforcement where the guard can tell the role (table below); in all of them, the protection is the packet's fingerprint and expiry |
 
 When the action passes it answers nothing (answering `allow` would bypass your permissions), it never
 breaks or hangs the turn, and the reason comes in the repo's language. **Honest limit:** it reads
@@ -1205,7 +1205,23 @@ Next to the hook it writes two native `ask` permissions (`Bash(git commit *)`, `
 Claude Code applies even inside a chain (`npm test && git push`). When you tell it to commit or push, you
 accept the prompt and it happens; if you did not, you reject it. Whatever was already in the file is kept, a
 file that is not valid JSON is left untouched with a warning, and the file is added to the `.gitignore`.
-Claude Code only: with another assistant `--guard` warns and writes nothing.
+
+**With the other assistants** the guard is only a reinforcement, and it cannot be installed in all of them:
+
+| Assistant | Base guarantee | Reinforcement with `--guard` | Tried in the real assistant |
+|---|---|---|---|
+| Claude Code | `team.mjs verdict`: a review that changed something does not count | everything in the table above, in `.claude/settings.local.json` | yes |
+| Codex | the same, `team.mjs verdict` | `.codex/hooks.json`: what a role may not write (also inside a patch over several files) and the command rules; a hook cannot ask there: a plain `git commit` **passes** (the gate's git hooks measure it) and `git push` **is blocked**; skipping the hooks or forcing the push is blocked as always | no: it comes from its documentation |
+| Copilot | the same, `team.mjs verdict` | none of its own: we could not confirm the format of its hooks file. According to its documentation, Copilot CLI also reads `.claude/settings.local.json`: if you enabled the guard there for Claude Code, it may run it | no: it comes from its documentation |
+| Antigravity | the same, `team.mjs verdict` | **experimental**: `.agents/hooks/<role>.json` for each role that only reviews or coordinates, named in its agent; it only looks at `write_file` and `edit_file`, not at commands | no: it comes from its documentation |
+| Cursor | the same, `team.mjs verdict` | none: its hook does not say which role is acting, so there is no telling whom to block | no: it comes from its documentation |
+
+`chalc --target codex --guard` writes it for Codex, and `--target antigravity` for Antigravity; `--no-guard`
+removes it from all of them. In Codex your part is missing: trusting the project and approving the hook with
+`/hooks`; chalc does not bypass that, and until then it does not run. Those files belong to the
+project, they are not local: chalc does not add them to the `.gitignore`, so whether to version them is up to you.
+The command names `.chalc/gate/guard.mjs` from the root: open the assistant there. Whatever the guard does not
+recognise —another event shape, a role that is not listed— it lets through.
 
 ### Git hooks, integrity and CI: what does not depend on the assistant
 

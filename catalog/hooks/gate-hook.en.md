@@ -170,7 +170,11 @@ the prompt and it happens; if you did not tell it to, you reject it.
   previous version up to date (the one that did not look at what roles write). If it is not valid JSON, chalc leaves it untouched and warns you.
 - It adds `.claude/settings.local.json` to the `.gitignore`.
 - `chalc --no-guard` removes only what chalc added; if nothing else is left, the file goes away.
-- `--dry-run` lists it without writing. Claude Code only: with another assistant it warns and writes nothing.
+- `--dry-run` lists it without writing.
+- With `--target codex` it writes it to `.codex/hooks.json` (there `git commit` and `git push` are blocked, not
+  asked, and you have to approve the hook with `/hooks`); with `--target antigravity`, to `.agents/hooks/`, one
+  file per role that only reviews or coordinates (experimental). Neither has been tried live. With Cursor or
+  Copilot it warns and writes nothing.
 
 ## 4. Activity for the live board
 

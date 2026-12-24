@@ -16,11 +16,18 @@
 //
 // El stream se recibe como parámetro (por defecto, la entrada estándar) para poder probarlo dentro del
 // proceso: el código que solo corre en un proceso hijo no lo alcanza la pasada de mutación.
-export const readStdin = (input = process.stdin) => new Promise((done) => {
+//
+// Una entrada por encima de `limit` cuenta como vacía (spec 050, R17): juntarla sin fin acaba en un error que tumba
+// el proceso, y hay asistentes que leen eso como «bloquear». Se sigue leyendo hasta el final para que quien escribe
+// no se encuentre la tubería cerrada.
+export const MAX_STDIN = 64 * 1024 * 1024;
+
+export const readStdin = (input = process.stdin, limit = MAX_STDIN) => new Promise((done) => {
   if (input.isTTY) return done('');
   let text = '';
+  let size = 0;
   input.setEncoding('utf8');
-  input.on('data', (chunk) => { text += chunk; });
+  input.on('data', (chunk) => { size += chunk.length; text = size > limit ? '' : text + chunk; });
   input.on('end', () => done(text));
   input.on('error', () => done(''));
 });

@@ -61,6 +61,6 @@ test('R8: the dry-run lists the guard in the plan and writes nothing', async (t)
 
 test('R9: with another assistant --guard only warns', async (t) => {
   const ctx = await setup(t);
-  assert.ok(chalc(ctx, '--target', 'codex', '--guard').includes(tr('guardOnlyClaude', 'codex')));
+  assert.ok(chalc(ctx, '--target', 'cursor', '--guard').includes(tr('guardUnsupported', 'cursor')));
   assert.equal(existsSync(join(ctx.proj, '.claude')), false);
 });

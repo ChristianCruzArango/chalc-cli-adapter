@@ -64,7 +64,7 @@ test('R5: when nothing was asked for, nothing is written nor said', async (t) =>
 test('R9: another assistant gets the warning and no settings', async (t) => {
   const dir = await tempDir(t, 'chalc-guardstep-');
   for (const dryRun of [false, true]) {
-    assert.deepEqual(await runGuardStep(dir, { want: true, targetName: 'codex', dryRun }), [tr('guardOnlyClaude', 'codex')]);
+    assert.deepEqual(await runGuardStep(dir, { want: true, targetName: 'cursor', dryRun }), [tr('guardUnsupported', 'cursor')]);
   }
   assert.ok(untouched(dir));
 });

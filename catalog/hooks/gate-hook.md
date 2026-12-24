@@ -172,7 +172,11 @@ el aviso y se hace; si no se lo ordenaste, lo rechazas.
   no lo toca y te avisa.
 - Añade `.claude/settings.local.json` al `.gitignore`.
 - `chalc --no-guard` quita solo lo que chalc añadió; si no queda nada más, el archivo desaparece.
-- `--dry-run` lo lista sin escribir. Solo Claude Code: con otro asistente avisa y no escribe nada.
+- `--dry-run` lo lista sin escribir.
+- Con `--target codex` la escribe en `.codex/hooks.json` (allí `git commit` y `git push` se bloquean, no se
+  preguntan, y tienes que aprobar el hook con `/hooks`); con `--target antigravity`, en `.agents/hooks/`, un
+  archivo por rol que solo revisa o coordina (experimental). Ninguna de las dos se ha probado en vivo. Con Cursor
+  o Copilot avisa y no escribe nada.
 
 ## 4. Actividad para el tablero en vivo
 

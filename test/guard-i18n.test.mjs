@@ -19,7 +19,7 @@ const statusKey = (status) => `guard${status[0].toUpperCase()}${status.slice(1)}
 test('R11: every guard text exists in both languages, as text', () => {
   for (const lang of LANGS) {
     for (const key of TEXTS) assert.equal(typeof DICT[lang][key], 'string', `${lang}.${key}`);
-    assert.equal(typeof DICT[lang].guardOnlyClaude, 'function', `${lang}.guardOnlyClaude`);
+    assert.equal(typeof DICT[lang].guardUnsupported, 'function', `${lang}.guardUnsupported`);
   }
 });
 
@@ -40,10 +40,10 @@ test('R11, R13: the init question names the two commands it guards', () => {
   }
 });
 
-test('R9, R11: the warning for another assistant names it and says the guard is only for Claude Code', () => {
+test('R9, R11: the warning for another assistant names it and says where the guard exists', () => {
   for (const lang of LANGS) {
-    const text = DICT[lang].guardOnlyClaude('codex');
-    assert.match(text, /codex/, lang);
+    const text = DICT[lang].guardUnsupported('cursor');
+    assert.match(text, /cursor/, lang);
     assert.match(text, /Claude Code/, lang);
   }
 });

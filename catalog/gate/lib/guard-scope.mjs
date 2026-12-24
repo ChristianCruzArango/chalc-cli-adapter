@@ -27,6 +27,9 @@ export const SCOPES_REL = '.chalc/gate/role-scopes.json';
 // Qué campo de cada herramienta dice el archivo que escribe.
 const WRITE_FIELDS = Object.freeze({ Write: 'file_path', Edit: 'file_path', MultiEdit: 'file_path', NotebookEdit: 'notebook_path' });
 
+/** El parche de Codex: UNA acción que toca varios archivos. `guard-adapt.mjs` deja sus rutas en `file_paths`. */
+export const PATCH_TOOL = 'apply_patch';
+
 /** Las herramientas de escritura que mira esta regla: el `matcher` del hook tiene que cubrirlas. */
 export const WRITE_TOOLS = Object.freeze(Object.keys(WRITE_FIELDS));
 
@@ -70,16 +73,30 @@ function equippedRoot(file, root) {
   return root;
 }
 
-/** `deny` si un rol cerrado escribe fuera de lo suyo, o uno abierto en lo que tiene prohibido; null si la acción no es de esta regla o está permitida. */
+// Las rutas que escribe el evento; ninguna si no es de escritura o no se entiende.
+function writtenPaths(event) {
+  const input = event?.tool_input;
+  const paths = event?.tool_name === PATCH_TOOL ? input?.file_paths : [input?.[WRITE_FIELDS[event?.tool_name]]];
+  return Array.isArray(paths) ? paths.filter((path) => typeof path === 'string') : [];
+}
+
+// La regla que incumple escribir `path` con ese alcance, o ''. `top` es la raíz ya resuelta.
+function ruleFor(scope, path, top) {
+  const file = resolve(top, path);
+  return brokenRule(scope, relative(equippedRoot(file, top), file).split(sep).join('/'));
+}
+
+/** `deny` si un rol cerrado escribe fuera de lo suyo, o uno abierto en lo que tiene prohibido; null si la acción no es de esta regla o está permitida. Con varias rutas, basta una fuera. */
 export async function scopeVerdict(event, { root }) {
   const role = event?.agent_type;
-  const path = event?.tool_input?.[WRITE_FIELDS[event?.tool_name]];
-  if (typeof role !== 'string' || typeof path !== 'string') return null;
+  const paths = writtenPaths(event);
+  if (typeof role !== 'string' || !paths.length) return null;
   const scope = await scopeFor(root, role);
   if (!scope) return null;
   const top = resolve(root);
-  const file = resolve(top, path);
-  const rel = relative(equippedRoot(file, top), file).split(sep).join('/');
-  const rule = brokenRule(scope, rel);
-  return rule ? { decision: 'deny', rule, data: { role, path } } : null;
+  for (const path of paths) {
+    const rule = ruleFor(scope, path, top);
+    if (rule) return { decision: 'deny', rule, data: { role, path } };
+  }
+  return null;
 }

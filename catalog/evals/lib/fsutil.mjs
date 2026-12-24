@@ -8,7 +8,7 @@
 import { randomBytes } from 'node:crypto';
 import { constants } from 'node:fs';
 import { link, lstat, mkdir, open, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
-import { isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
+import { dirname, isAbsolute, join, posix, relative, resolve, sep } from 'node:path';
 
 export const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 // R2i: rechaza letras de unidad (`D:…`, `c:/…`), UNC (`\\server\…`, `//server/…`) y absolutas (`/…`, `\…`) en cualquier plataforma.
@@ -78,6 +78,13 @@ export async function realDirInsideRoot(root, dirPath) {
   try { return (await stat(realDir)).isDirectory() ? realDir : null; } catch { return null; }
 }
 
+/** true si el tramo existente más cercano de `path` es un archivo: Windows da `ENOENT` donde POSIX da `ENOTDIR`. */
+export async function hangsFromFile(path) {
+  const parent = dirname(path);
+  if (parent === path) return false;
+  try { return (await lstat(parent)).isFile(); } catch { return hangsFromFile(parent); }
+}
+
 /**
  * Verifica con `lstat` y `realpath` que `dirPath` sea una carpeta real (en `lstat`, enlaces simbólicos
  * y no-directorios devuelven `isDirectory() === false`) estrictamente dentro de `realpath(root)`.
@@ -86,7 +93,7 @@ export async function realDirInsideRoot(root, dirPath) {
 export async function inspectRegularDir(root, dirPath) {
   let info;
   try { info = await lstat(dirPath); } catch (err) {
-    return err.code === 'ENOENT' ? DIR_MISSING : DIR_UNSAFE;
+    return err.code === 'ENOENT' && !await hangsFromFile(dirPath) ? DIR_MISSING : DIR_UNSAFE;
   }
   if (!info.isDirectory()) return DIR_UNSAFE;
   const realDir = await realPathInsideRoot(root, dirPath);

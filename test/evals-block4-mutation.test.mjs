@@ -337,7 +337,8 @@ test('R13: isPromptPortable y isBinInstalled — reglas Windows y búsqueda en P
   assert.equal(await isBinInstalled('binario-sin-path', {}), false);
 
   const binDir = await tempDir(t, 'chalc-044-bin-');
-  await writeFile(join(binDir, 'mi-cli.cmd'), '@echo off\n');
+  // Mayúsculas iguales a las de PATHEXT: en Linux, que las distingue, esta prueba simula Windows.
+  await writeFile(join(binDir, 'mi-cli.CMD'), '@echo off\n');
   assert.equal(await isBinInstalled('mi-cli', { Path: binDir, PATHEXT: '.CMD;.EXE' }, true), true);
   assert.equal(await isBinInstalled('otro-cli', { Path: binDir, PATHEXT: '.CMD' }, true), false);
 });

@@ -12,6 +12,7 @@ import { setImmediate } from 'node:timers/promises';
 import { StringDecoder } from 'node:string_decoder';
 import { runInNewContext } from 'node:vm';
 import { childEnv } from './childenv.mjs';
+import { commandMissing } from './commandmissing.mjs';
 import { cmp, inspectRegularDir, isSafeFile, openSafeRead, readSafeFile, resolveInsideRoot } from './fsutil.mjs';
 import { gradeResults } from './grader.mjs';
 
@@ -22,7 +23,6 @@ const MAX_REGEX_PATTERN = 1000;
 const REGEX_TIMEOUT_MS = 500;
 const MAX_SNAPSHOT_DEPTH = 8;
 const MAX_SNAPSHOT_FILES = 2000;
-const ENV_ERROR_EXITS = new Set([127, 9009]);
 const VALID_REGEX_FLAGS = new Set(['d', 'g', 'i', 'm', 's', 'u', 'y']);
 const VALID_CHECK_STATUSES = new Set(['pass', 'fail', 'unsupported', 'env-error']);
 
@@ -276,7 +276,7 @@ async function checkCommand({ dir, timeoutMs, signal }, check) {
   const limit = check.timeoutMs ?? timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const run = await runShellCommand(dir, check.run, limit, signal);
   if (run.timedOut) return outcome('fail', 'timeout');
-  if (run.error || ENV_ERROR_EXITS.has(run.code)) return outcome('env-error', `exit ${run.code}`);
+  if (run.error || await commandMissing({ run: check.run, code: run.code, dir })) return outcome('env-error', `exit ${run.code}`);
   if (run.code !== (check.exit ?? 0)) return outcome('fail', `exit ${run.code}`);
   return outputRe ? matchRegex(outputRe, run.output, 'output') : outcome('pass');
 }

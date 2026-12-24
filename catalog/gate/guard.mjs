@@ -16,6 +16,7 @@
 //     peor que no tener hook.
 //   - Sube el listón, no es inviolable: un comando ofuscado a propósito puede esquivarla.
 
+import { basename, dirname, resolve } from 'node:path';
 import { adapterFor, preToolUse } from './lib/guard-adapt.mjs';
 import { decide } from './lib/guard-rules.mjs';
 import { scopeVerdict } from './lib/guard-scope.mjs';
@@ -69,16 +70,28 @@ export function guardOptions(argv) {
   return { from: valueOf('--from', 'claude'), role: valueOf('--role', '') };
 }
 
-// La raíz la da Claude Code en `CLAUDE_PROJECT_DIR`; el `cwd` del evento es dónde está la shell ahora, que puede
-// ser una subcarpeta. Otro asistente puede HEREDAR esa variable de una sesión de Claude Code que lo lanzó, y no es
-// su proyecto: ahí la raíz es la carpeta desde la que corre el hook, que nombra la guarda con una ruta relativa.
-const rootFor = (from) => (from === 'claude' && process.env.CLAUDE_PROJECT_DIR) || process.cwd();
+// El proyecto donde está instalada la guarda (`<raíz>/.chalc/gate/guard.mjs`), o '' si `script` no está ahí.
+function installedRoot(script) {
+  const gate = dirname(String(script || ''));
+  return basename(gate) === 'gate' && basename(dirname(gate)) === '.chalc' ? dirname(dirname(gate)) : '';
+}
+
+/**
+ * La raíz del proyecto para el asistente `from`. A Claude Code se la da `CLAUDE_PROJECT_DIR`; el `cwd` del evento es
+ * dónde está la shell ahora, que puede ser una subcarpeta. Otro asistente puede HEREDAR esa variable de una sesión de
+ * Claude Code que lo lanzó, y no es su proyecto: ahí la raíz es el proyecto donde está instalada la guarda, porque
+ * la carpeta desde la que corre el hook no siempre es la raíz (Antigravity lo lanza desde la del archivo de hooks).
+ */
+export function rootFor(from, { env, cwd, script }) {
+  return from === 'claude' ? env.CLAUDE_PROJECT_DIR || cwd : installedRoot(script) || cwd;
+}
 
 // Entrada de línea de comandos.
 if (process.argv[1] && /guard\.mjs$/.test(process.argv[1])) {
   try {
     const options = guardOptions(process.argv.slice(2));
-    const { stdout, code } = await guardAnswer(await readStdin(), { root: rootFor(options.from), ...options });
+    const root = rootFor(options.from, { env: process.env, cwd: process.cwd(), script: resolve(process.argv[1]) });
+    const { stdout, code } = await guardAnswer(await readStdin(), { root, ...options });
     process.stdout.write(stdout);
     process.exitCode = code;
   } catch { /* la guarda nunca puede romper el turno de quien está trabajando */ }

@@ -97,11 +97,13 @@ test('R14: quien no puede escribir código sale del contrato, no de una lista de
   for (const role of await loadRoles()) assert.equal(isClosedRole(role), !role.tools.includes('Edit'), role.id);
 });
 
-// `readonly` quitaría a quien revisa la shell que cambia estado, y con ella su firma en `.chalc/review.md`. Y la
-// documentación de Antigravity avisa de que una herramienta mal escrita cuelga el agente.
-test('R14: Cursor no lleva `readonly` ni Antigravity `tools`', () => {
+// `readonly` quitaría a quien revisa la shell que cambia estado, y con ella su firma en `.chalc/review.md`.
+// Antigravity SÍ lleva `tools`: sin ella un agente propio solo lee (`guard-antigravity-real.test.mjs`).
+test('R14: Cursor no lleva `readonly`, y Antigravity lleva las herramientas del contrato', () => {
   assert.deepEqual(parts(render('cursor')).front.map((line) => line.split(':')[0]), ['name', 'description']);
   assert.deepEqual(parts(render('antigravity')).front.map((line) => line.split(':')[0]), ['name', 'description']);
+  const withTools = render('antigravity', { role: { ...REVIEWER, tools: ['Read', 'Bash', 'Write'] }, hooks: ['hooks: [x.json]'] });
+  assert.deepEqual(parts(withTools).front.slice(2), ['tools: [read_file, run_command, manage_task, write_file]', 'hooks: [x.json]']);
 });
 
 test('R13: tomlString escapa cada carácter con su secuencia exacta, y lo que no es texto queda como cadena vacía', async () => {

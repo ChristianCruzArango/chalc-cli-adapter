@@ -2,25 +2,25 @@
 // de chalc se reconoce por el comando que lanza; quitar deja lo demás como estaba.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CODEX_HOOKS, guardCommand, roleHookFile, roleHookLine, runsRoleGuard, withCodexHook, withHookLine, withRoleHook, withoutCodexHook, withoutHookLine, withoutRoleHook } from '../lib/guardhooks.mjs';
+import { CODEX_HOOKS, guardCommand, roleGuardCommand, roleHookFile, roleHookLine, runsRoleGuard, withCodexHook, withHookLine, withRoleHook, withoutCodexHook, withoutHookLine, withoutRoleHook } from '../lib/guardhooks.mjs';
 
 const CODEX = { type: 'command', command: 'node .chalc/gate/guard.mjs --from codex' };
 const GROUP = { matcher: 'Bash|apply_patch', hooks: [CODEX] };
 const LINT = { type: 'command', command: 'lint' };
-const ROLE = 'node .chalc/gate/guard.mjs --from antigravity --role revisor';
+const ROLE = 'node ../../.chalc/gate/guard.mjs --from antigravity --role revisor';
 const ENTRY = { PreToolUse: [{ matcher: 'write_file|edit_file', hooks: [{ type: 'command', command: ROLE, timeout: 10 }] }] };
 const frozen = (value) => { for (const inner of Object.values(value ?? {})) if (typeof inner === 'object') frozen(inner); return Object.freeze(value); };
 
 test('R16: el comando es fijo, y el rol solo entra si es un identificador simple', () => {
   assert.equal(CODEX_HOOKS, '.codex/hooks.json');
   assert.equal(guardCommand('codex'), CODEX.command);
-  assert.equal(guardCommand('antigravity', 'revisor'), ROLE);
+  assert.equal(roleGuardCommand('revisor'), ROLE);
   for (const role of ['a b', 'a;rm', '../x', '$(x)', 'A', '-x']) {
-    assert.throws(() => guardCommand('antigravity', role), Error, role);
+    assert.throws(() => roleGuardCommand(role), Error, role);
     assert.throws(() => roleHookFile(role), Error, role);
   }
   assert.equal(roleHookFile('revisor'), '.agents/hooks/revisor.json');
-  assert.equal(roleHookLine('revisor'), 'hooks: [.agents/hooks/revisor.json]');
+  assert.equal(roleHookLine('revisor'), 'hooks: [../hooks/revisor.json]');
 });
 
 test('R16: en Codex se añade un grupo al final, sin tocar lo ajeno ni la entrada', () => {
@@ -84,7 +84,7 @@ test('R16: un `chalc-guard` que no lanza la guarda de ESE rol no es de chalc', (
 test('R16: la línea del agente entra al final de su frontmatter y sale sin dejar rastro', () => {
   for (const eol of ['\n', '\r\n']) {
     const agent = ['---', 'name: revisor', '---', '', 'texto', '---', 'más', ''].join(eol);
-    const guarded = ['---', 'name: revisor', 'hooks: [.agents/hooks/revisor.json]', '---', '', 'texto', '---', 'más', ''].join(eol);
+    const guarded = ['---', 'name: revisor', 'hooks: [../hooks/revisor.json]', '---', '', 'texto', '---', 'más', ''].join(eol);
     assert.equal(withHookLine(agent, 'revisor'), guarded);
     assert.equal(withHookLine(guarded, 'revisor'), guarded);
     assert.equal(withoutHookLine(guarded, 'revisor'), agent);
@@ -97,6 +97,6 @@ test('R16: sin frontmatter, o con unos `hooks` del usuario, el agente no se toca
     assert.equal(withHookLine(content, 'revisor'), null, JSON.stringify(content));
     assert.equal(withoutHookLine(content, 'revisor'), content, JSON.stringify(content));
   }
-  const inBody = '---\nname: x\n---\nhooks: [.agents/hooks/revisor.json]\n';
+  const inBody = '---\nname: x\n---\nhooks: [../hooks/revisor.json]\n';
   assert.equal(withoutHookLine(inBody, 'revisor'), inBody, 'en el cuerpo es texto');
 });

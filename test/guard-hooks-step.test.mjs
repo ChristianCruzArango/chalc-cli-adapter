@@ -69,6 +69,8 @@ test('R20: los avisos nombran el archivo y dicen la verdad en los dos idiomas', 
   for (const lang of ['es', 'en']) {
     for (const key of keys) assert.ok(DICT[lang][key]('x/y.json').includes('x/y.json'), `${lang}.${key}`);
     assert.match(DICT[lang].guardCodexAdded('x'), /\/hooks/, 'aprobarlo es cosa del usuario');
-    assert.match(DICT[lang].guardAntigravityAdded('x'), /experimental/i);
+    // Dice con qué versión se probó y su límite: no mira los comandos de la shell.
+    assert.match(DICT[lang].guardAntigravityAdded('x'), /1\.6\.4/);
+    assert.match(DICT[lang].guardAntigravityAdded('x'), /shell/);
   }
 });

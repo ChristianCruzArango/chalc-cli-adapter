@@ -1215,14 +1215,15 @@ que no es JSON válido no se toca y te avisa, y el archivo se añade al `.gitign
 | Claude Code | `team.mjs verdict`: una revisión que cambió algo no cuenta | todo lo de la tabla de arriba, en `.claude/settings.local.json` | sí |
 | Codex | la misma, `team.mjs verdict` | `.codex/hooks.json`: lo que un rol no puede escribir (también dentro de un parche de varios archivos) y las reglas de comandos; ahí un hook no puede preguntar: el `git commit` normal **pasa** (lo miden los hooks de git del portón) y el `git push` **se bloquea**; saltarse los hooks o forzar el push se bloquea como siempre | no: sale de su documentación |
 | Copilot | la misma, `team.mjs verdict` | ninguno propio: no hemos podido confirmar el formato de su archivo de hooks. Según su documentación, Copilot CLI lee también `.claude/settings.local.json`: si activaste ahí la guarda para Claude Code, puede ejecutarla | no: sale de su documentación |
-| Antigravity | la misma, `team.mjs verdict` | **experimental**: `.agents/hooks/<rol>.json` para cada rol que solo revisa o coordina, nombrado en su agente; solo mira `write_file` y `edit_file`, no los comandos | no: sale de su documentación |
+| Antigravity | la misma, `team.mjs verdict` | `.agents/hooks/<rol>.json` para cada rol que solo revisa o coordina, nombrado en su agente; solo mira `write_file` y `edit_file`, no los comandos de la shell | sí, con su CLI 1.6.4 (2026-12-24): deniega la escritura fuera de lo suyo, también con el rol lanzado como subagente. Solo la escritura de archivos |
 | Cursor | la misma, `team.mjs verdict` | ninguno: su hook no dice qué rol actúa, así que no se puede saber a quién bloquear | no: sale de su documentación |
 
 `chalc --target codex --guard` la escribe para Codex, y `--target antigravity` para Antigravity; `--no-guard` la
 quita de todos. En Codex falta tu parte: confiar en el proyecto y aprobar el hook con `/hooks`; chalc no se lo
 salta, y hasta entonces no corre. Esos archivos son del proyecto, no locales: chalc no los añade al
-`.gitignore`, así que decides tú si se versionan. El comando nombra `.chalc/gate/guard.mjs` desde la raíz:
-abre el asistente ahí. Lo que la guarda no reconoce —otra forma de evento, un rol que no consta— lo deja pasar.
+`.gitignore`, así que decides tú si se versionan. En Codex el comando nombra `.chalc/gate/guard.mjs` desde la raíz:
+abre el asistente ahí. Antigravity lanza el suyo desde `.agents/hooks/`, y la guarda toma como raíz el proyecto donde
+está instalada. Lo que la guarda no reconoce —otra forma de evento, un rol que no consta— lo deja pasar.
 
 ### Hooks de git, integridad y CI: lo que no depende del asistente
 
@@ -2413,7 +2414,7 @@ con las mismas instrucciones en todos. Lo que ya se emitía (`AGENTS.md`, comand
 |---|---|---|
 | **Claude Code** | `.claude/agents/<rol>.md` | las de su contrato |
 | **Codex CLI** | `.codex/agents/<rol>.toml` | las de la sesión |
-| **Antigravity** | `.agents/agents/<rol>.md` | las de la sesión |
+| **Antigravity** | `.agents/agents/<rol>.md` | las de su contrato, con los nombres de Antigravity: `read_file`, `write_file`, `edit_file`, `run_command`, `manage_task` (e `invoke_subagent` quien solo coordina, como el líder) |
 | **Cursor** | `.cursor/agents/<rol>.md` | las de la sesión |
 | **GitHub Copilot** | `.github/agents/<rol>.agent.md` | quien no puede escribir código: `read`, `search`, `execute` (y `agent` quien solo coordina, como el líder); el resto, todas |
 
@@ -2424,8 +2425,11 @@ con las mismas instrucciones en todos. Lo que ya se emitía (`AGENTS.md`, comand
   carpeta es un enlace simbólico, ahí no se escribe.
 - **Cursor sin `readonly`**: quitaría también la shell que quien revisa necesita para firmar en `.chalc/review.md`. En
   cualquier asistente, una revisión que cambió algo fuera de esa bitácora no cuenta (`team.mjs verdict`).
-- Estos formatos salen de la documentación de cada asistente; solo se probaron en vivo los que este README diga. Los de
-  Codex, Antigravity, Cursor y Copilot no se han probado.
+- **Antigravity lleva siempre `tools:`**: sin esa línea un agente propio solo puede leer, y ningún rol podría escribir
+  ni correr comandos. Lo que el contrato pide y Antigravity no tiene no se emite.
+- Estos formatos salen de la documentación de cada asistente; solo se probaron en vivo los que este README diga. El de
+  Antigravity se probó con su CLI 1.6.4 (2026-12-24): carga los agentes, respeta sus herramientas y el líder lanza a
+  otro rol. Los de Codex, Cursor y Copilot no se han probado.
 
 **Gemini CLI ya no es un target.** Google lo retiró para cuentas individuales el 18 de junio de 2026 y su reemplazo
 es **Antigravity** (CLI `agy` y escritorio, que leen los mismos archivos del proyecto). `--target gemini` responde

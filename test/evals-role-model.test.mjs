@@ -80,7 +80,7 @@ test('R2k: con la guarda de Antigravity instalada, la huella esperada incluye la
     }
   };
   assert.equal((await enableHooks(root, 'antigravity')).status, 'added');
-  assert.ok((await readFile(join(root, '.agents', 'agents', 'revisor.md'), 'utf8')).includes('hooks: [.agents/hooks/revisor.json]'));
+  assert.ok((await readFile(join(root, '.agents', 'agents', 'revisor.md'), 'utf8')).includes('hooks: [../hooks/revisor.json]'));
   await matches('con la guarda');
   // Reequipar la conserva, y quitarla devuelve la huella de antes.
   await writeAgentFiles(root, CATALOG, 'antigravity', { roles, specLang: 'es' });
